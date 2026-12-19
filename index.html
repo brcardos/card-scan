@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Card Scan">
+<meta name="theme-color" content="#d92b12">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Card Scan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lilita+One&family=Nunito:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <!-- SCAN -->
+  <section id="v-scan" class="view">
+    <div id="cam">
+      <video id="video" playsinline muted autoplay></video>
+      <div id="guide"><span></span><span></span><span></span><span></span></div>
+      <div id="hint">Tap Start to turn on the camera</div>
+      <div id="camTop">
+        <h1>Card Scan</h1>
+        <label class="toggle"><input type="checkbox" id="autoAdd"> Auto-add</label>
+      </div>
+      <button id="startCam" class="pri big">Start camera</button>
+    </div>
+    <div id="result" class="sheet" hidden></div>
+    <div id="session"></div>
+  </section>
+
+  <!-- COLLECTION -->
+  <section id="v-col" class="view" hidden>
+    <div class="band">
+      <h1>My cards</h1>
+      <div class="total">
+        <div><small>Collection value (TCGplayer market)</small><div class="bigNum" id="tot">$0.00</div></div>
+        <div class="right"><div id="totchg" class="chg"></div><small id="cnt">0 cards</small></div>
+        <svg id="spark" aria-label="Collection value over time"></svg>
+      </div>
+    </div>
+    <div class="pad">
+      <div class="tools">
+        <input id="q" type="search" placeholder="Search your cards" aria-label="Search your cards">
+        <select id="sort" aria-label="Sort">
+          <option value="val">Most valuable</option>
+          <option value="new">Newest</option>
+          <option value="name">Name</option>
+          <option value="chg">Biggest change</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="sec" id="refreshAll">Update all prices</button>
+        <span class="small mute grow" id="refreshMsg"></span>
+      </div>
+      <div class="list" id="list"></div>
+      <details class="backup">
+        <summary>Backup and restore</summary>
+        <p class="small mute">Your collection is saved on this phone. Save a backup file now and then, so you don't lose it if you clear Safari data.</p>
+        <div class="row"><button class="sec" id="exportBtn">Save backup file</button><label class="sec filebtn">Restore from file<input type="file" id="importFile" accept="application/json,.json" hidden></label></div>
+      </details>
+    </div>
+  </section>
+
+  <!-- SEARCH -->
+  <section id="v-find" class="view" hidden>
+    <div class="band"><h1>Look up a card</h1></div>
+    <form id="findForm" class="pad">
+      <label for="fName">Card name</label><input id="fName" placeholder="Psyduck" autocomplete="off" required>
+      <label for="fNum">Number on the card (optional)</label><input id="fNum" placeholder="53/102" autocomplete="off" inputmode="text">
+      <button class="pri" type="submit" style="margin-top:14px;width:100%">Search</button>
+      <div id="findOut" class="grid" style="margin-top:16px"></div>
+    </form>
+  </section>
+</div>
+
+<nav>
+  <button data-tab="scan" aria-current="true">Scan</button>
+  <button data-tab="col" aria-current="false">My cards</button>
+  <button data-tab="find" aria-current="false">Search</button>
+</nav>
+<div id="toast"></div>
+
+<script src="vendor/tesseract.min.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>
