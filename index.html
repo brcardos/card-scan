@@ -26,9 +26,18 @@
       <div id="hint">Tap Start to turn on the camera</div>
       <div id="camTop">
         <h1>Card Scan</h1>
-        <label class="toggle"><input type="checkbox" id="autoAdd"> Auto-add</label>
+        <div class="toggles">
+          <label class="toggle"><input type="checkbox" id="autoScan"> Auto-scan</label>
+          <label class="toggle"><input type="checkbox" id="autoAdd"> Auto-add</label>
+        </div>
       </div>
       <button id="startCam" class="pri big">Start camera</button>
+      <div id="camBar">
+        <button id="photoBtn" class="round" aria-label="Use a photo">Photo</button>
+        <button id="shutter" aria-label="Scan this card" hidden></button>
+        <span class="round spacer"></span>
+      </div>
+      <input type="file" id="photoFile" accept="image/*" hidden>
     </div>
     <div id="result" class="sheet" hidden></div>
     <div id="session"></div>
@@ -87,6 +96,6 @@
 <div id="toast"></div>
 
 <script src="vendor/tesseract.min.js"></script>
-<script type="module" src="app.js?v=2"></script>
+<script type="module" src="app.js?v=3"></script>
 </body>
 </html>

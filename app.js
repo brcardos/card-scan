@@ -1,4 +1,4 @@
-import { parseNumbers, findCards, nameScore, searchByName, getCard, pricesOf, tcgUrl, imgUrl, loadSets } from './lookup.js?v=2';
+import { parseNumbers, findCards, nameScore, searchByName, getCard, pricesOf, tcgUrl, imgUrl, loadSets } from './lookup.js?v=3';
 
 const DEBUG = /[?&]debug/.test(location.search);
 const $ = id => document.getElementById(id);
@@ -59,15 +59,47 @@ $('startCam').onclick = async () => {
     $('startCam').hidden = true;
     hint('Loading the card reader…');
     loadSets().catch(() => {});
-    if (!worker) {
-      const base = new URL('vendor/', location.href).href;
-      worker = await Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', workerBlobURL: false });
-    }
-    hint('Hold a card inside the frame');
+    await ensureWorker();
+    $('shutter').hidden = false;
+    hint(idleHint());
     if (!running) { running = true; setInterval(tick, 220); }
   } catch (e) {
     hint(e && e.name === 'NotAllowedError' ? 'Camera blocked. Allow camera access for this site in Settings > Safari > Camera.' : 'Could not start the camera: ' + (e.message || e));
   }
+};
+
+let workerP = null;
+function ensureWorker() {
+  if (!workerP) {
+    const base = new URL('vendor/', location.href).href;
+    workerP = Tesseract.createWorker('eng', 1, { workerPath: base + 'worker.min.js', corePath: base + 'core', langPath: base + 'lang', workerBlobURL: false })
+      .then(w => (worker = w)).catch(e => { workerP = null; throw e; });
+  }
+  return workerP;
+}
+const idleHint = () => $('autoScan').checked ? 'Hold a card inside the frame' : 'Line up the card, then tap the button';
+
+// Big button: grab the card right now.
+$('shutter').onclick = () => {
+  if (busy || !video.videoWidth) return;
+  beep(); closeResult(); attempt(snap(guideRect()), true);
+};
+$('autoScan').onchange = () => { try { localStorage.setItem('cardscan.auto', $('autoScan').checked ? '1' : ''); } catch {} hint(idleHint()); };
+try { $('autoScan').checked = localStorage.getItem('cardscan.auto') === '1'; } catch {}
+
+// Use a photo from the camera roll: crop the middle to card shape (the card should fill the photo).
+$('photoBtn').onclick = () => $('photoFile').click();
+$('photoFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const img = new Image(); img.src = URL.createObjectURL(f);
+  try { await img.decode(); } catch { toast("Couldn't open that photo."); return; }
+  const W = img.naturalWidth, H = img.naturalHeight, A = 63 / 88;
+  let w = W, h = W / A; if (h > H) { h = H; w = H * A; }
+  const scale = Math.min(1, 1800 / h);
+  const c = document.createElement('canvas'); c.width = Math.round(w * scale); c.height = Math.round(h * scale);
+  c.getContext('2d').drawImage(img, (W - w) / 2, (H - h) / 2, w, h, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(img.src);
+  closeResult(); tab('scan'); attempt(c, true);
 };
 
 // Map the on-screen guide box to video pixels (video uses object-fit: cover).
@@ -91,10 +123,10 @@ function tick() {
   if (prev) for (let i = 0; i < gray.length; i++) diff += Math.abs(gray[i] - prev[i]);
   diff = prev ? diff / gray.length : 0;
   prev = gray;
-  if (diff > 14) { needMove = false; steady = 0; fails = 0; guide.className = ''; if (!current) hint('Hold a card inside the frame'); return; }
+  if (diff > 14) { needMove = false; steady = 0; fails = 0; guide.className = ''; if (!current) hint(idleHint()); return; }
   if (needMove) return;
   if (diff < 5 && contrast > 18) steady++; else steady = 0;
-  if (steady >= 2) { steady = 0; attempt(r); }
+  if (steady >= 2 && $('autoScan').checked) { steady = 0; attempt(snap(r)); }
 }
 
 // Crop a part of the card (fractions of the guide box), enlarge and clean it up for OCR.
@@ -120,10 +152,11 @@ async function ocr(canvas, whitelist, psm = '11') {
 }
 
 // Freeze the frame, then try several crops and reading modes on that still image until a card is found.
-async function attempt(r) {
-  if (!worker) return;
+async function attempt(src, manual) {
+  if (busy) return;
   busy = true; guide.className = 'busy';
-  const still = freeze(r);
+  const still = freeze(src);
+  try { await ensureWorker(); } catch { busy = false; unfreeze(); hint("Couldn't load the card reader. Check your connection."); return; }
   try {
     const DIG = '0123456789/';
     const passes = [
@@ -151,14 +184,14 @@ async function attempt(r) {
       found = res;
     }
     if (!found.length && fallback) found = fallback;
-    if (!found.length) { fail(); return; }
+    if (!found.length) { manual ? manualFail() : fail(); return; }
     fails = 0; needMove = true; guide.className = 'hit'; beep();
     if ($('autoAdd').checked) {
       addToCollection(found[0], pricesOf(found[0])[0], 1, true);
       hint(`Added ${found[0].name}. Next card!`);
     } else {
       showResult(found);
-      hint('Got it! Swap in the next card any time.');
+      hint(manual ? 'Got it! Line up the next card and tap the button.' : 'Got it! Swap in the next card any time.');
     }
   } catch (e) {
     if (DEBUG) console.log('error', e && e.message);
@@ -166,14 +199,21 @@ async function attempt(r) {
   } finally { unfreeze(); busy = false; prev = null; }
 }
 // Snapshot the card area at full resolution and show it frozen on screen.
-function freeze(r) {
+function snap(r) {
   const c = document.createElement('canvas'); c.width = Math.round(r.w); c.height = Math.round(r.h);
   c.getContext('2d').drawImage(video, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+  return c;
+}
+function freeze(c) {
   const f = $('frozen'); f.width = c.width; f.height = c.height; f.getContext('2d').drawImage(c, 0, 0);
   f.hidden = false; $('cam').classList.add('frozen');
   return c;
 }
 function unfreeze() { $('frozen').hidden = true; $('cam').classList.remove('frozen'); }
+function manualFail() {
+  guide.className = '';
+  hint("Couldn't read that one. Fill the corners with the card, keep the number at the bottom sharp and glare-free, and tap again. Or use Search.");
+}
 function fail() {
   fails++; guide.className = '';
   needMove = fails >= 2; // after two full tries, wait for the card to move before trying again
