@@ -26,11 +26,25 @@ export function parseNumbers(text) {
   const t = String(text || '').toUpperCase().replace(/[|Il]/g, '1').replace(/O(?=\d)/g, '0').replace(/(\d)O/g, '$10');
   const out = [], seen = new Set();
   const push = (num, total, promo) => { const k = num + '/' + total; if (!seen.has(k)) { seen.add(k); out.push({ num, total, promo }); } };
-  for (const m of t.matchAll(/([A-Z]{0,3}\d{1,7})\s*\/\s*([A-Z]{0,3}\d{2,3})(?!\d)/g)) {
+  for (const m of t.matchAll(/([A-Z]{0,3}\d{1,7})\s*\/\s*([A-Z]{0,3}\d{2,4})/g)) {
     const d = m[1].replace(/\D/g, ''), pre = m[1].replace(/\d/g, '');
+    // A star or dot after the number often reads as an extra digit ("197*" -> "1979"): keep the first 3.
+    const tot = m[2].replace(/\D/g, ''), tpre = m[2].replace(/\d/g, '');
+    // A star or dot next to the total often reads as an extra digit ("185" -> "1785"): try it with each digit removed.
+    const totals = tot.length === 4 ? [...new Set([0, 1, 2, 3].map(i => tot.slice(0, i) + tot.slice(i + 1)))].map(x => tpre + x) : [m[2]];
+    for (const total of totals) {
     // OCR often glues nearby digits on the front ("1999" + "4/102" -> "19994/102"): try the last 1-3 digits too.
-    if (d.length <= 3) push(pre + d, m[2]);
-    else for (const k of [3, 2, 1]) push(pre + d.slice(-k), m[2]);
+    if (d.length <= 3) push(pre + d, total);
+    else for (const k of [3, 2, 1]) push(pre + d.slice(-k), total);
+    }
+  }
+  // Slash not read at all ("125 197"): try neighbouring numbers, lowest priority.
+  if (!out.length) {
+    const nums = t.match(/\d+/g) || [];
+    for (let i = 0; i + 1 < nums.length; i++) {
+      const a = nums[i], b = nums[i + 1];
+      if (a.length <= 3 && b.length >= 2 && b.length <= 3 && +a > 0 && +b >= 20 && +a <= +b + 120) push(a, b);
+    }
   }
   for (const p of t.matchAll(/\b(SWSH|SVP|SV|SM|XY|BW|DP|HGSS)\s?(\d{2,3})\b/g)) push(p[1] + p[2], null, p[1]);
   return out;
@@ -64,6 +78,13 @@ export async function getCard(id) { return getJSON(`${API}/cards/${encodeURIComp
 export async function findCards(found, nameText = '') {
   const list = (Array.isArray(found) ? found : [found]).slice(0, 6);
   const per = await Promise.all(list.map(one => findOne(one, '').catch(() => [])));
+  // Nothing matched by set size: last try by the number plus the name read at the top.
+  if (!per.flat().length && bestWord(nameText).length >= 4) {
+    const n = list[0].num.replace(/^0+(?=\d)/, '');
+    const brief = await getJSON(`${API}/cards?localId=${encodeURIComponent(n)}&name=${encodeURIComponent(bestWord(nameText))}`).catch(() => []);
+    const ok = brief.filter(c => !/\/tcgp\//.test(c.image || '')).slice(0, 6);
+    per.push((await Promise.all(ok.map(c => getCard(c.id).catch(() => null)))).filter(Boolean));
+  }
   const seen = new Set(), all = [];
   per.flat().forEach(c => { if (!seen.has(c.id)) { seen.add(c.id); all.push(c); } });
   if (nameText) {
@@ -82,7 +103,7 @@ async function findOne({ num, total, promo }, nameText) {
     const found = await Promise.all(pool.slice(0, 12).map(s => cardIn(s.id, num)));
     cands = found.filter(Boolean);
   }
-  if (!cands.length && num) {
+  if (!cands.length && num && (promo || !total)) {
     // Promo or unknown set size: search by number, then by name.
     const n = num.replace(/^0+(?=\d)/, '');
     const q = nameText && norm(nameText).length >= 3 ? `&name=${encodeURIComponent(bestWord(nameText))}` : '';
