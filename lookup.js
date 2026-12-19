@@ -23,7 +23,7 @@ export function loadSets() {
 
 // Pull every "125/197"-style number (or a promo code like "SWSH050") out of OCR text.
 export function parseNumbers(text) {
-  const t = String(text || '').toUpperCase().replace(/[|Il]/g, '1').replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, '0');
+  const t = String(text || '').toUpperCase().replace(/[|Il]/g, '1').replace(/O(?=\d)/g, '0').replace(/(\d)O/g, '$10');
   const out = [], seen = new Set();
   const push = (num, total, promo) => { const k = num + '/' + total; if (!seen.has(k)) { seen.add(k); out.push({ num, total, promo }); } };
   for (const m of t.matchAll(/([A-Z]{0,3}\d{1,7})\s*\/\s*([A-Z]{0,3}\d{2,3})(?!\d)/g)) {

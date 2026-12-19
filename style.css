@@ -1,4 +1,5 @@
-:root{color-scheme:light dark;--bg:light-dark(#fff8e6,#16110c);--card:light-dark(#fff,#241b13);--ink:light-dark(#1d1610,#fbf1dc);--mute:light-dark(#6d5f50,#bfae95);--line:light-dark(#ecdcbc,#3d2f22);--red:#d92b12;--red2:light-dark(#b3200b,#ff5a3c);--sun:#ffcb05;--up:light-dark(#1b7a3a,#5fd88a);--down:light-dark(#b3200b,#ff7a5c)}
+:root{color-scheme:light dark;--bg:#fff8e6;--card:#fff;--ink:#1d1610;--mute:#6d5f50;--line:#ecdcbc;--red2:#b3200b;--up:#1b7a3a;--down:#b3200b;--red:#d92b12;--sun:#ffcb05}
+@media (prefers-color-scheme:dark){:root{--bg:#16110c;--card:#241b13;--ink:#fbf1dc;--mute:#bfae95;--line:#3d2f22;--red2:#ff5a3c;--up:#5fd88a;--down:#ff7a5c}}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Nunito,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 body{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
@@ -25,7 +26,7 @@ a{color:var(--red2)}
 /* camera */
 #cam{position:relative;height:calc(100svh - 72px - env(safe-area-inset-bottom));min-height:420px;background:#000;overflow:hidden}
 #video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-#guide{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(72vw,46vh*0.716,420px);aspect-ratio:63/88;border-radius:18px;box-shadow:0 0 0 100vmax #0008;transition:box-shadow .2s}
+#guide{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(72vw,68vh*0.716,520px);aspect-ratio:63/88;border-radius:18px;box-shadow:0 0 0 100vmax #0008;transition:box-shadow .2s}
 #guide span{position:absolute;width:34px;height:34px;border:5px solid var(--sun);transition:border-color .2s}
 #guide span:nth-child(1){left:-3px;top:-3px;border-right:0;border-bottom:0;border-radius:16px 0 0 0}
 #guide span:nth-child(2){right:-3px;top:-3px;border-left:0;border-bottom:0;border-radius:0 16px 0 0}
@@ -69,7 +70,7 @@ nav button[aria-current=true]{background:var(--red);color:#fff}
 dialog{border:0;border-radius:22px;padding:18px;background:var(--bg);color:var(--ink);width:min(560px,94vw)}
 dialog::backdrop{background:#0009}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
-#frozen{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(72vw,46vh*0.716,420px);aspect-ratio:63/88;border-radius:18px;z-index:1}
+#frozen{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(72vw,68vh*0.716,520px);aspect-ratio:63/88;border-radius:18px;z-index:1}
 #cam.frozen #video{filter:brightness(.45) blur(3px)}
 #guide{z-index:2}#hint,#camTop{z-index:3}
 #cam.frozen #guide span{border-color:#fff;animation:pulse 0.9s ease-in-out infinite alternate}

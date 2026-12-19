@@ -1,4 +1,4 @@
-import { parseNumbers, findCards, nameScore, searchByName, getCard, pricesOf, tcgUrl, imgUrl, loadSets } from './lookup.js?v=3';
+import { parseNumbers, findCards, nameScore, searchByName, getCard, pricesOf, tcgUrl, imgUrl, loadSets } from './lookup.js?v=4';
 
 const DEBUG = /[?&]debug/.test(location.search);
 const $ = id => document.getElementById(id);
