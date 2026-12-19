@@ -1,5 +1,6 @@
-import { parseNumber, findCards, searchByName, getCard, pricesOf, tcgUrl, imgUrl, loadSets } from './lookup.js';
+import { parseNumbers, findCards, nameScore, searchByName, getCard, pricesOf, tcgUrl, imgUrl, loadSets } from './lookup.js?v=2';
 
+const DEBUG = /[?&]debug/.test(location.search);
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const money = n => n == null || isNaN(n) ? '—' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -53,7 +54,7 @@ const hint = t => { $('hint').textContent = t; };
 $('startCam').onclick = async () => {
   beep();
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 }, height: { ideal: 1080 } } });
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
     video.srcObject = stream; await video.play();
     $('startCam').hidden = true;
     hint('Loading the card reader…');
@@ -88,7 +89,7 @@ function tick() {
   const mean = sum / gray.length, contrast = Math.sqrt(sq / gray.length - mean * mean);
   let diff = 0;
   if (prev) for (let i = 0; i < gray.length; i++) diff += Math.abs(gray[i] - prev[i]);
-  diff = prev ? diff / gray.length : 99;
+  diff = prev ? diff / gray.length : 0;
   prev = gray;
   if (diff > 14) { needMove = false; steady = 0; fails = 0; guide.className = ''; if (!current) hint('Hold a card inside the frame'); return; }
   if (needMove) return;
@@ -97,11 +98,12 @@ function tick() {
 }
 
 // Crop a part of the card (fractions of the guide box), enlarge and clean it up for OCR.
-function strip(r, fx, fy, fw, fh, outW, invert) {
-  const sx = r.x + r.w * fx, sy = r.y + r.h * fy, sw = r.w * fw, sh = r.h * fh;
+function strip(src, fx, fy, fw, fh, outW, invert) {
+  const sx = src.width * fx, sy = src.height * fy, sw = src.width * fw, sh = src.height * fh;
   const c = document.createElement('canvas'); c.width = outW; c.height = Math.round(outW * sh / sw);
   const x = c.getContext('2d', { willReadFrequently: true });
-  x.drawImage(video, sx, sy, sw, sh, 0, 0, c.width, c.height);
+  x.imageSmoothingQuality = 'high';
+  x.drawImage(src, sx, sy, sw, sh, 0, 0, c.width, c.height);
   const im = x.getImageData(0, 0, c.width, c.height), d = im.data;
   let lo = 255, hi = 0;
   for (let i = 0; i < d.length; i += 4) { const v = (d[i] * 3 + d[i + 1] * 6 + d[i + 2]) / 10; d[i] = v; if (v < lo) lo = v; if (v > hi) hi = v; }
@@ -111,23 +113,44 @@ function strip(r, fx, fy, fw, fh, outW, invert) {
   return c;
 }
 
-async function ocr(canvas, whitelist) {
-  await worker.setParameters({ tessedit_pageseg_mode: '11', tessedit_char_whitelist: whitelist || '' });
+async function ocr(canvas, whitelist, psm = '11') {
+  await worker.setParameters({ tessedit_pageseg_mode: psm, tessedit_char_whitelist: whitelist || '' });
   const { data } = await worker.recognize(canvas);
   return data.text || '';
 }
 
+// Freeze the frame, then try several crops and reading modes on that still image until a card is found.
 async function attempt(r) {
   if (!worker) return;
-  busy = true; guide.className = 'busy'; hint('Reading…');
+  busy = true; guide.className = 'busy';
+  const still = freeze(r);
   try {
-    const WL = '0123456789/ABCDEFGHIJKLMNOPQRSTUVWXYZ ';
-    let numText = await ocr(strip(r, 0, 0.87, 1, 0.13, 1400), WL);
-    let parsed = parseNumber(numText);
-    if (!parsed) { numText = await ocr(strip(r, 0, 0.87, 1, 0.13, 1400, true), WL); parsed = parseNumber(numText); }
-    if (!parsed) { fail(); return; }
-    const nameText = await ocr(strip(r, 0.04, 0.025, 0.72, 0.09, 1000));
-    const found = await findCards(parsed, nameText);
+    const DIG = '0123456789/';
+    const passes = [
+      [0, 0.875, 0.6, 0.11, 900, '11', DIG], [0.4, 0.875, 0.6, 0.11, 900, '6', DIG],
+      [0, 0.875, 1, 0.11, 1400, '6', DIG], [0, 0.875, 0.6, 0.11, 900, '6', DIG],
+      [0, 0.875, 1, 0.11, 1400, '11', DIG], [0, 0.86, 1, 0.13, 1400, '11', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789/ '],
+      [0, 0.875, 0.6, 0.11, 900, '11', DIG, true], [0.4, 0.875, 0.6, 0.11, 900, '6', DIG, true]
+    ];
+    let found = [], fallback = null, tried = new Set();
+    for (let i = 0; i < passes.length && !found.length; i++) {
+      const [fx, fy, fw, fh, w, psm, wl, inv] = passes[i];
+      hint(`Looking it up… ${Math.round((i + 1) / passes.length * 100)}%`);
+      const text = await ocr(strip(still, fx, fy, fw, fh, w, inv), wl, psm);
+      const nums = parseNumbers(text).filter(n => !tried.has(n.num + '/' + n.total));
+      if (DEBUG) console.log('pass', i, JSON.stringify(text), JSON.stringify(nums));
+      if (!nums.length) continue;
+      nums.forEach(n => tried.add(n.num + '/' + n.total));
+      const nameText = await ocr(strip(still, 0.04, 0.025, 0.72, 0.09, 1000), '', '11');
+      if (DEBUG) console.log('name', JSON.stringify(nameText));
+      const res = await findCards(nums, nameText);
+      if (!res.length) continue;
+      // If the name at the top clearly says something else, the number was probably misread: keep looking.
+      const letters = nameText.replace(/[^A-Za-z]/g, '').length;
+      if (letters >= 5 && nameScore(nameText, res[0].name) < 0.34) { if (!fallback) fallback = res; continue; }
+      found = res;
+    }
+    if (!found.length && fallback) found = fallback;
     if (!found.length) { fail(); return; }
     fails = 0; needMove = true; guide.className = 'hit'; beep();
     if ($('autoAdd').checked) {
@@ -138,12 +161,23 @@ async function attempt(r) {
       hint('Got it! Swap in the next card any time.');
     }
   } catch (e) {
-    hint('Network trouble, trying again…');
-  } finally { busy = false; }
+    if (DEBUG) console.log('error', e && e.message);
+    hint('Network trouble. Hold it there and I\'ll try again.');
+  } finally { unfreeze(); busy = false; prev = null; }
 }
+// Snapshot the card area at full resolution and show it frozen on screen.
+function freeze(r) {
+  const c = document.createElement('canvas'); c.width = Math.round(r.w); c.height = Math.round(r.h);
+  c.getContext('2d').drawImage(video, r.x, r.y, r.w, r.h, 0, 0, c.width, c.height);
+  const f = $('frozen'); f.width = c.width; f.height = c.height; f.getContext('2d').drawImage(c, 0, 0);
+  f.hidden = false; $('cam').classList.add('frozen');
+  return c;
+}
+function unfreeze() { $('frozen').hidden = true; $('cam').classList.remove('frozen'); }
 function fail() {
   fails++; guide.className = '';
-  hint(fails > 5 ? "Can't read the number. Move closer, add light, or tilt to stop glare." : 'Hold steady…');
+  needMove = fails >= 2; // after two full tries, wait for the card to move before trying again
+  hint(fails >= 2 ? "Couldn't read the number at the bottom. Move a bit closer or tilt to stop glare, or use Search." : 'Not found yet, trying once more…');
 }
 
 /* ---------------- result sheet ---------------- */

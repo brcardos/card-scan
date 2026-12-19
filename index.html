@@ -21,6 +21,7 @@
   <section id="v-scan" class="view">
     <div id="cam">
       <video id="video" playsinline muted autoplay></video>
+      <canvas id="frozen" hidden></canvas>
       <div id="guide"><span></span><span></span><span></span><span></span></div>
       <div id="hint">Tap Start to turn on the camera</div>
       <div id="camTop">
@@ -86,6 +87,6 @@
 <div id="toast"></div>
 
 <script src="vendor/tesseract.min.js"></script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>

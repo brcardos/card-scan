@@ -21,15 +21,21 @@ export function loadSets() {
   return setsPromise;
 }
 
-// Pull "125/197" or a promo code like "SWSH050" / "SVP 049" out of OCR text.
-export function parseNumber(text) {
+// Pull every "125/197"-style number (or a promo code like "SWSH050") out of OCR text.
+export function parseNumbers(text) {
   const t = String(text || '').toUpperCase().replace(/[|Il]/g, '1').replace(/[Oo](?=\d)|(?<=\d)[Oo]/g, '0');
-  const m = t.match(/(?<![\d])([A-Z]{0,3}\d{1,3})\s*\/\s*([A-Z]{0,3}\d{2,3})(?!\d)/);
-  if (m) return { num: m[1], total: m[2] };
-  const p = t.match(/\b(SWSH|SVP|SV|SM|XY|BW|DP|HGSS)\s?(\d{2,3})\b/);
-  if (p) return { num: p[1] + p[2], total: null, promo: p[1] };
-  return null;
+  const out = [], seen = new Set();
+  const push = (num, total, promo) => { const k = num + '/' + total; if (!seen.has(k)) { seen.add(k); out.push({ num, total, promo }); } };
+  for (const m of t.matchAll(/([A-Z]{0,3}\d{1,7})\s*\/\s*([A-Z]{0,3}\d{2,3})(?!\d)/g)) {
+    const d = m[1].replace(/\D/g, ''), pre = m[1].replace(/\d/g, '');
+    // OCR often glues nearby digits on the front ("1999" + "4/102" -> "19994/102"): try the last 1-3 digits too.
+    if (d.length <= 3) push(pre + d, m[2]);
+    else for (const k of [3, 2, 1]) push(pre + d.slice(-k), m[2]);
+  }
+  for (const p of t.matchAll(/\b(SWSH|SVP|SV|SM|XY|BW|DP|HGSS)\s?(\d{2,3})\b/g)) push(p[1] + p[2], null, p[1]);
+  return out;
 }
+export const parseNumber = text => parseNumbers(text)[0] || null;
 
 const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]/g, '');
 // Similarity 0..1 between OCR'd name text and a card name (bigram overlap).
@@ -45,18 +51,34 @@ export function nameScore(ocr, name) {
 }
 
 async function cardIn(setId, num) {
-  try { return await getJSON(`${API}/sets/${encodeURIComponent(setId)}/${encodeURIComponent(num)}`); }
-  catch { return null; }
+  // Sets store numbers either padded ("009") or not ("44"), so try both spellings.
+  const plain = num.replace(/^([A-Z]*)0+(?=\d)/, '$1');
+  for (const n of plain === num ? [num] : [plain, num]) {
+    try { return await getJSON(`${API}/sets/${encodeURIComponent(setId)}/${encodeURIComponent(n)}`); } catch {}
+  }
+  return null;
 }
 export async function getCard(id) { return getJSON(`${API}/cards/${encodeURIComponent(id)}`); }
 
 // Find candidate cards from an OCR result. Returns best-first list of full card objects.
-export async function findCards({ num, total, promo }, nameText = '') {
+export async function findCards(found, nameText = '') {
+  const list = (Array.isArray(found) ? found : [found]).slice(0, 6);
+  const per = await Promise.all(list.map(one => findOne(one, '').catch(() => [])));
+  const seen = new Set(), all = [];
+  per.flat().forEach(c => { if (!seen.has(c.id)) { seen.add(c.id); all.push(c); } });
+  if (nameText) {
+    const order = new Map(all.map((c, i) => [c.id, i]));
+    all.sort((x, y) => (nameScore(nameText, y.name) - nameScore(nameText, x.name)) || (order.get(x.id) - order.get(y.id)));
+  }
+  return all;
+}
+async function findOne({ num, total, promo }, nameText) {
   const sets = await loadSets();
   let cands = [];
   if (total) {
     const t = parseInt(total.replace(/\D/g, ''), 10);
     const pool = sets.filter(s => s.cardCount && (s.cardCount.official === t));
+    if (parseInt(num, 10) > t + 120 || parseInt(num, 10) === 0) return [];
     const found = await Promise.all(pool.slice(0, 12).map(s => cardIn(s.id, num)));
     cands = found.filter(Boolean);
   }

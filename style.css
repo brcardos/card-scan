@@ -69,3 +69,9 @@ nav button[aria-current=true]{background:var(--red);color:#fff}
 dialog{border:0;border-radius:22px;padding:18px;background:var(--bg);color:var(--ink);width:min(560px,94vw)}
 dialog::backdrop{background:#0009}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+#frozen{position:absolute;left:50%;top:46%;transform:translate(-50%,-50%);width:min(72vw,46vh*0.716,420px);aspect-ratio:63/88;border-radius:18px;z-index:1}
+#cam.frozen #video{filter:brightness(.45) blur(3px)}
+#guide{z-index:2}#hint,#camTop{z-index:3}
+#cam.frozen #guide span{border-color:#fff;animation:pulse 0.9s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.35}}
+#startCam{z-index:4}#guide{pointer-events:none}
