@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Dinner decider</title>
+<meta name="claude:search" content="A friendly dinner picker for home cooks with 120 meals from around the world, each with step-by-step cooking instructions. Filter by time, main ingredient, cuisine (Italian, Mexican, Asian, Indian and more) and mood, then tap to get tonight's dinner. Also plans a week with a shopping list and finds meals from what is in the fridge. Basil green and paprika kitchen look with a cooking pot icon and one big recipe card. Can be added to a phone home screen as an app.">
+<meta name="theme-color" content="#2f5d3a">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dinner">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#f4f3ec,#111813);--ink:light-dark(#1c2a20,#edf2ea);--mut:light-dark(#5b6b5f,#a9baad);
+--hd:light-dark(#2f5d3a,#1c3a24);--acc:light-dark(#d9531f,#e2602a);--card:light-dark(#ffffff,#1a251d);
+--soft:light-dark(#e9ece2,#26332a);--line:light-dark(#dce2d6,#33443a);--link:light-dark(#b8461a,#ffa477);
+--mus:#ffc83d;--ok:light-dark(#2f5d3a,#3d7a4b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.55 Nunito,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Fredoka,Nunito,sans-serif;line-height:1.08;margin:0;font-weight:700}
+button{font-family:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--mus);outline-offset:2px}
+a{color:var(--link);font-weight:800}
+.wrap{max-width:900px;margin:0 auto;padding-inline:max(16px,4vw)}
+
+header{background:var(--hd);color:#fff;padding:clamp(24px,4vw,44px) 0 96px;padding-top:max(clamp(24px,4vw,44px),calc(env(safe-area-inset-top) + 12px))}
+h1{font-size:clamp(32px,6vw,50px)}
+.brand{display:flex;align-items:center;gap:14px}.logo{flex:none;width:clamp(52px,9vw,68px);height:auto;filter:drop-shadow(0 3px 6px #0003)}
+header p{margin:6px 0 20px;color:#d7e6d5}
+.filters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:700px){.filters{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.filters label{display:block;font-size:14px;font-weight:800;color:#d7e6d5;margin-bottom:4px}
+.filters select{width:100%;min-height:46px;font:700 16px Nunito,sans-serif;padding:8px 34px 8px 12px;border-radius:12px;border:0;color:#1c2a20;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%232f5d3a' stroke-width='2' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;appearance:none}
+.filters select.on{box-shadow:0 0 0 3px var(--mus)}
+.fbar{display:flex;justify-content:space-between;align-items:center;margin-top:10px;min-height:28px;font-size:15px;color:#d7e6d5}
+.reset{background:none;border:0;color:#fff;font-weight:800;text-decoration:underline;padding:6px 0;font-size:15px}
+
+.pick{background:var(--card);border-radius:24px;margin-top:-72px;padding:clamp(20px,3.5vw,34px);box-shadow:0 10px 30px #1c2a2022,0 2px 0 var(--line)}
+.ph{display:flex;gap:16px;align-items:center}
+.ph svg{flex:none;width:76px;height:76px}
+.eyebrow{font-size:15px;color:var(--mut);font-weight:700}
+.pick h2{font-size:clamp(28px,4.6vw,40px)}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.tag{font-size:14px;font-weight:700;background:var(--soft);border-radius:999px;padding:4px 12px;color:var(--ink)}
+.tag.hi{background:var(--mus);color:#3a2600}
+.acts{display:flex;flex-wrap:wrap;gap:10px;margin:20px 0 4px}
+.btn{font:800 16px Nunito,sans-serif;min-height:48px;padding:10px 18px;border-radius:14px;border:0;background:var(--soft);color:var(--ink)}
+.btn.main{background:var(--acc);color:#fff;font-size:18px;flex:1 1 220px}
+.btn.ok{background:var(--ok);color:#fff}
+.btn.sm{min-height:44px;font-size:15px;padding:8px 14px}
+.heart{width:48px;padding:0;font-size:22px;color:var(--link)}
+.recipe{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.7fr);gap:28px;margin-top:22px;padding-top:22px;border-top:1.5px solid var(--line)}
+@media(max-width:700px){.recipe{grid-template-columns:minmax(0,1fr);gap:20px}}
+.recipe h3{font-size:20px;margin-bottom:10px}
+.need{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.need li{display:flex;gap:10px;align-items:baseline;line-height:1.35}
+.need li::before{content:"";flex:none;width:8px;height:8px;border-radius:50%;background:var(--mus);transform:translateY(-2px)}
+.steps{margin:0;padding:0;list-style:none;counter-reset:s;display:grid;gap:12px}
+.steps li{counter-increment:s;display:flex;gap:12px;cursor:pointer;line-height:1.45}
+.steps li::before{content:counter(s);flex:none;width:28px;height:28px;border-radius:50%;background:var(--acc);color:#fff;font:700 15px/28px Fredoka,sans-serif;text-align:center}
+.steps li.done{opacity:.45;text-decoration:line-through}
+.steps li.done::before{content:"✓";background:var(--ok)}
+.hint{font-size:14px;color:var(--mut);font-weight:600;font-family:Nunito,sans-serif}
+.links{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:20px;font-size:15px}
+.empty{color:var(--mut);margin:10px 0 0}
+
+.tabs{display:flex;gap:6px;background:var(--soft);padding:6px;border-radius:16px;margin:34px 0 22px}
+.tabs button{flex:1;min-height:46px;border:0;border-radius:12px;background:transparent;color:var(--mut);font:800 16px Nunito,sans-serif;padding:6px 8px;line-height:1.2}
+.tabs button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0002}
+.panel{padding-bottom:60px}
+.panel h2{font-size:clamp(26px,4vw,32px);margin-bottom:4px}
+.lead{color:var(--mut);margin:0 0 18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.week{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:10px;margin-top:18px}
+.day{background:var(--card);border-radius:16px;padding:12px 12px 12px 16px;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:10px;align-items:center}.day>*{grid-column:1}
+.day b{font-size:14px;color:var(--link)}
+.day .nm{all:unset;cursor:pointer;font-weight:800;font-size:18px;line-height:1.3}
+.day .nm:hover{text-decoration:underline}
+.day .mm{font-size:14px;color:var(--mut)}
+.day .sw{grid-column:2;grid-row:1/4}
+.box{margin-top:16px;background:var(--card);border-radius:16px;padding:18px}
+.box h3{font-size:22px}
+.box ul{columns:2 180px;margin:10px 0 14px;padding-left:20px}
+textarea,input,select{font:16px Nunito,sans-serif;width:100%;padding:12px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.res{display:grid;gap:10px;margin-top:16px}
+.ri{background:var(--card);border-radius:14px;padding:14px 16px}
+.ri .nm{font-weight:800;font-size:18px}
+.bar{height:8px;border-radius:9px;background:var(--soft);margin:8px 0 4px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--ok)}
+.small{font-size:14px;color:var(--mut)}
+.list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:8px;margin-top:14px}
+.li{display:flex;align-items:center;gap:4px;background:var(--card);border-radius:12px;padding:4px 4px 4px 14px}
+.li>span{flex:1}
+.li .ln{all:unset;cursor:pointer;display:block;font-weight:800;line-height:1.3}
+.li small{display:block;font-weight:600;color:var(--mut);font-size:13px}
+.li.off .ln{opacity:.45;text-decoration:line-through}
+.ib{min-width:44px;min-height:44px;border:0;border-radius:10px;background:transparent;color:var(--link);font-size:19px}
+.more{margin-top:12px;width:100%}
+.add{display:grid;grid-template-columns:minmax(0,2fr) repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}
+@media(max-width:700px){.add{grid-template-columns:minmax(0,1fr)}}
+details{margin-top:18px}summary{cursor:pointer;font-weight:800;min-height:44px;display:flex;align-items:center;color:var(--link)}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;max-width:calc(100% - 32px);text-align:center;z-index:9}
+.toast.on{opacity:1}
+@keyframes pop{from{transform:translateY(6px);opacity:.6}to{transform:none;opacity:1}}
+.pop{animation:pop .22s ease-out}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <div class="wrap">
+  <div class="brand"><svg class="logo" viewBox="0 0 512 512" aria-hidden="true">
+<defs><linearGradient id="ig" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3d7a4b"/><stop offset="1" stop-color="#264d31"/></linearGradient>
+<linearGradient id="ip" x1="0" x2="1"><stop offset="0" stop-color="#f27c40"/><stop offset="1" stop-color="#d4501c"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#ig)"/>
+<ellipse cx="256" cy="444" rx="156" ry="18" fill="#0f2416" opacity=".45"/>
+<rect x="88" y="300" width="44" height="26" rx="13" fill="#b8461a"/>
+<rect x="380" y="300" width="44" height="26" rx="13" fill="#b8461a"/>
+<path d="M122 292h268v66a76 76 0 0 1-76 76H198a76 76 0 0 1-76-76z" fill="url(#ip)"/>
+<path d="M330 292h60v66a76 76 0 0 1-76 76h-14c50-18 30-80 30-142z" fill="#b8461a" opacity=".35"/>
+<rect x="150" y="312" width="20" height="74" rx="10" fill="#fff" opacity=".28"/>
+<rect x="106" y="270" width="300" height="32" rx="16" fill="#ffc83d"/>
+<rect x="106" y="286" width="300" height="16" rx="8" fill="#e8a91f"/>
+<path d="M194 150c0-44 30-70 64-70 36 0 62 24 62 56 0 30-22 43-40 55-15 10-22 20-22 22" fill="none" stroke="#fffaf0" stroke-width="30" stroke-linecap="round"/>
+<circle cx="258" cy="252" r="17" fill="#fffaf0"/>
+<path d="M166 244c-16-18-16-34 0-50s16-32 0-48" fill="none" stroke="#fffaf0" stroke-width="13" stroke-linecap="round" opacity=".55"/>
+<path d="M350 244c16-18 16-34 0-50s-16-32 0-48" fill="none" stroke="#fffaf0" stroke-width="13" stroke-linecap="round" opacity=".55"/>
+</svg>
+<h1>What's for dinner?</h1></div>
+  <p>Choose what sounds good, then let the app pick.</p>
+  <div class="filters">
+   <div><label for="fTime">Time</label><select id="fTime"></select></div>
+   <div><label for="fPro">Main ingredient</label><select id="fPro"></select></div>
+   <div><label for="fCui">Food from</label><select id="fCui"></select></div>
+   <div><label for="fKind">Mood</label><select id="fKind"></select></div>
+  </div>
+ </div>
+</header>
+
+<main class="wrap">
+ <article class="pick" id="pick" aria-live="polite"></article>
+
+ <div class="tabs" role="tablist">
+  <button role="tab" id="t-week" data-tab="week">This week</button>
+  <button role="tab" id="t-fridge" data-tab="fridge">Fridge</button>
+  <button role="tab" id="t-meals" data-tab="meals">All meals</button>
+ </div>
+
+ <section class="panel" id="p-week" role="tabpanel" aria-labelledby="t-week">
+  <h2>This week's dinners</h2>
+  <p class="lead">Seven dinners, a different main ingredient each night and quicker meals on weeknights. Tap a meal to see the recipe.</p>
+  <button class="btn main" id="planBtn" style="flex:none">Plan a new week</button>
+  <div class="week" id="weekGrid"></div>
+  <div class="box" id="shop" hidden>
+   <h3>Shopping list</h3>
+   <ul id="shopList"></ul>
+   <button class="btn sm" id="copyShop">Copy list</button>
+  </div>
+ </section>
+
+ <section class="panel" id="p-fridge" role="tabpanel" aria-labelledby="t-fridge" hidden>
+  <h2>What's in the fridge?</h2>
+  <p class="lead">Type what you have, separated by commas. You'll see which dinners need the least shopping.</p>
+  <textarea id="fridgeIn" rows="2" aria-label="Ingredients you have" placeholder="chicken, rice, broccoli, cheese"></textarea>
+  <div class="row" style="margin-top:10px">
+   <button class="btn main" id="fridgeBtn" style="flex:none">Find dinners</button>
+   <button class="btn" id="askBtn" hidden>Ask Claude for new ideas</button>
+  </div>
+  <div class="res" id="fridgeRes"></div>
+  <div class="res" id="askRes"></div>
+ </section>
+
+ <section class="panel" id="p-meals" role="tabpanel" aria-labelledby="t-meals" hidden>
+  <h2>All meals</h2>
+  <p class="lead">Tap a meal to see the recipe. A heart means it comes up more often, and an X means it never gets picked.</p>
+  <div class="row">
+   <input id="search" type="search" aria-label="Search meals" placeholder="Search, like tacos, Thai or shrimp" style="flex:1 1 260px">
+   <select id="show" aria-label="Which meals" style="flex:0 1 190px;width:auto"><option value="all">All meals</option><option value="fav">Favorites</option><option value="mine">My own meals</option><option value="off">Skipped meals</option></select>
+  </div>
+  <div class="list" id="mealList"></div>
+  <button class="btn more" id="moreBtn" hidden>Show more</button>
+  <details id="addBox">
+   <summary>Add your own meal</summary>
+   <div class="add">
+    <input id="aName" placeholder="Meal name, like Grandma's goulash">
+    <select id="aTime" aria-label="Time"><option value="20">About 20 min</option><option value="30" selected>About 30 min</option><option value="45">About 45 min</option><option value="60">About an hour</option><option value="120">Longer</option></select>
+    <select id="aPro" aria-label="Main ingredient"></select>
+    <select id="aCui" aria-label="Food from"></select>
+   </div>
+   <input id="aIng" style="margin-top:10px" placeholder="What you need, separated by commas (optional)">
+   <div class="row" style="margin-top:10px"><button class="btn ok" id="aBtn">Save meal</button></div>
+  </details>
+ </section>
+</main>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const STEPS={
+"Sheet-pan lemon chicken & potatoes":["Heat the oven to 425°F.","Cut 1½ lb potatoes into 1-inch chunks. Put them on a big sheet pan with 6 chicken thighs.","Drizzle with 3 tbsp olive oil, the juice of 1 lemon, 4 minced garlic cloves, 1 tsp oregano, 1 tsp salt and ½ tsp pepper. Toss so everything is coated, chicken skin side up.","Roast 40 to 45 minutes, until the potatoes are golden and the chicken reads 175°F inside.","Squeeze the rest of the lemon over the top and serve."],
+"Chicken fajitas":["Slice 1½ lb chicken breast into thin strips. Slice 2 bell peppers and 1 onion.","Toss the chicken with 2 tbsp fajita seasoning and 1 tbsp oil.","Heat a big skillet over high heat. Cook the chicken 5 to 6 minutes until browned and cooked through, then set it aside.","Add a little more oil and cook the peppers and onion 4 to 5 minutes until soft with some char.","Put the chicken back in, toss, and serve in warm tortillas with sour cream."],
+"Chicken Alfredo":["Boil 12 oz fettuccine in salted water. Save ½ cup of the pasta water before draining.","Season 1 lb chicken breast with salt and pepper, cook in a skillet 6 to 7 minutes a side, then slice.","In the same pan melt 4 tbsp butter, add 3 minced garlic cloves for 30 seconds.","Pour in 1½ cups heavy cream, simmer 3 minutes, then stir in 1 cup grated parmesan until smooth.","Toss in the pasta and chicken, loosen with pasta water if it's too thick, and season with pepper."],
+"Chicken stir-fry":["Start 1½ cups rice cooking.","Mix the sauce: ¼ cup soy sauce, 1 tbsp brown sugar, 1 tbsp cornstarch, ½ cup water, 2 minced garlic cloves, 1 tsp grated ginger.","Cut 1 lb chicken into bite-size pieces. Stir-fry in 1 tbsp oil over high heat 5 to 6 minutes, then set aside.","Stir-fry 3 cups broccoli and 2 sliced carrots 3 to 4 minutes.","Add the chicken and sauce back in, stir until thick and glossy, about 1 minute. Serve over rice."],
+"Chicken pot pie":["Heat the oven to 400°F.","Mix 3 cups chopped cooked chicken, 2 cups frozen mixed vegetables, 1 can cream of chicken soup, ½ cup milk, salt and pepper.","Pour it into a pie dish or 8x8 dish.","Lay a pie crust over the top, tuck the edges, and cut 4 small slits in it.","Bake 30 to 35 minutes until the crust is golden. Let it sit 5 minutes before serving."],
+"Honey garlic chicken":["Start 1½ cups rice. Mix ⅓ cup honey, ¼ cup soy sauce and 4 minced garlic cloves.","Season 6 chicken thighs with salt and pepper. Brown them in 1 tbsp oil over medium-high heat, 5 minutes a side.","Pour the sauce over the chicken, lower the heat and simmer 8 to 10 minutes, turning, until sticky and cooked through.","Meanwhile steam or sauté 1 lb green beans.","Serve the chicken over rice with the extra sauce spooned on top."],
+"Slow cooker salsa chicken tacos":["Put 2 lb chicken breasts in the slow cooker.","Sprinkle with 1 packet taco seasoning and pour a 16 oz jar of salsa over the top.","Cook on high 4 hours or low 6 to 7 hours.","Shred the chicken with two forks right in the pot and stir it into the sauce.","Serve in warm tortillas with shredded cheese and any toppings you like."],
+"Chicken Parmesan":["Heat the oven to 425°F and start boiling water for 12 oz spaghetti.","Set out 3 bowls: flour, 2 beaten eggs, and 1 cup breadcrumbs mixed with ¼ cup parmesan.","Dip 4 thin chicken cutlets in each bowl, then fry in ¼ inch of oil 3 minutes a side until golden.","Put them on a baking sheet, top each with marinara and mozzarella, bake 10 minutes until bubbly.","Serve over spaghetti with more warm marinara."],
+"Chicken noodle soup":["In a big pot, cook 1 diced onion, 2 sliced carrots and 2 sliced celery stalks in 2 tbsp butter for 5 minutes.","Add 8 cups chicken broth and 1 lb chicken breast. Simmer 20 minutes.","Take the chicken out, shred it, and put it back in.","Add 3 cups egg noodles and simmer 6 to 8 minutes until tender.","Season with salt, pepper and a little parsley if you have it."],
+"Grilled chicken Caesar salad":["Season 1 lb chicken breast with olive oil, salt, pepper and garlic powder.","Grill or pan-sear 6 to 7 minutes a side until it reads 165°F. Rest 5 minutes, then slice.","Chop 2 heads of romaine and put it in a big bowl.","Toss with ½ cup Caesar dressing, 1 cup croutons and ½ cup shaved parmesan.","Top with the sliced chicken."],
+"Chicken quesadillas":["Slice 1 bell pepper and soften it in a skillet for 3 minutes.","Lay out 4 large tortillas. On half of each, add shredded cheese, 2 cups cooked chicken split between them, and the peppers, then more cheese.","Fold them in half.","Cook in a dry or lightly buttered skillet over medium heat 2 to 3 minutes a side until crisp and melty.","Cut into wedges and serve with salsa and sour cream."],
+"Butter chicken":["Start 1½ cups rice. Cut 1½ lb chicken thighs into chunks and season with salt and 1 tbsp garam masala.","Brown the chicken in 2 tbsp butter, about 6 minutes, then set aside.","Melt 2 more tbsp butter, cook 1 diced onion and 3 garlic cloves 4 minutes, then stir in 1 more tbsp garam masala.","Add a 15 oz can tomato sauce, simmer 10 minutes, then stir in ¾ cup heavy cream and the chicken. Simmer 5 more minutes.","Serve over rice with warm naan."],
+"Teriyaki chicken bowls":["Start 1½ cups rice.","Cut 1½ lb chicken thighs into bite-size pieces and brown in 1 tbsp oil, 6 to 7 minutes.","Pour in ½ cup teriyaki sauce and simmer 2 to 3 minutes until sticky.","Steam 3 cups broccoli and 1 cup edamame.","Fill bowls with rice, chicken and veggies, and drizzle with extra sauce."],
+"BBQ chicken drumsticks":["Heat the oven to 400°F (or the grill to medium).","Season 8 drumsticks with salt, pepper and garlic powder.","Bake on a lined sheet pan 30 minutes, turning once.","Brush with 1 cup BBQ sauce and bake 10 more minutes, then brush again.","Boil or grill 4 ears of corn for the last 10 minutes and serve with coleslaw."],
+"Cheesy chicken & rice casserole":["Heat the oven to 375°F and grease a 9x13 dish.","Stir together 1 cup uncooked long-grain rice, 1 can cream of mushroom soup and 2 cups chicken broth in the dish.","Lay 1½ lb chicken breasts on top and season with salt, pepper and garlic powder. Scatter 2 cups broccoli florets around them.","Cover tightly with foil and bake 55 to 60 minutes until the rice is tender.","Uncover, add 1½ cups shredded cheddar and bake 5 minutes more."],
+"Spaghetti & meatballs":["Put a 24 oz jar of marinara and 1 lb frozen meatballs in a pot. Simmer covered 20 minutes, stirring now and then.","Meanwhile boil 1 lb spaghetti in salted water.","Heat garlic bread in the oven by the package directions.","Drain the pasta and top with the sauce and meatballs.","Finish with grated parmesan."],
+"Ground beef tacos":["Brown 1 lb ground beef in a skillet, breaking it up. Drain the fat.","Stir in 1 packet taco seasoning and ⅔ cup water. Simmer 5 minutes until thick.","Warm taco shells in the oven 3 to 5 minutes.","Chop lettuce and tomato and set out cheese and sour cream.","Let everyone build their own."],
+"Cheeseburgers & fries":["Bake 1 bag frozen fries by the package directions.","Shape 1½ lb ground beef into 4 patties a bit wider than the buns. Press a dent in the middle and season both sides with salt and pepper.","Grill or pan-fry over medium-high 4 minutes, flip, add cheese, and cook 3 to 4 more minutes.","Toast the buns for a minute.","Build the burgers with lettuce, tomato and your favorite sauces."],
+"Beef stew":["Toss 2 lb stew beef with 2 tbsp flour, salt and pepper. Brown it in batches in a hot oiled pan (you can skip this if short on time).","Put the beef in the slow cooker with 1½ lb chunked potatoes, 4 sliced carrots and 1 chopped onion.","Stir 2 tbsp tomato paste into 4 cups beef broth and pour it over.","Cook on low 8 hours or high 5 hours.","Season with salt and pepper and serve with bread."],
+"Meatloaf & mashed potatoes":["Heat the oven to 350°F.","Mix 2 lb ground beef, 1 cup breadcrumbs, 2 eggs, 1 small diced onion, ⅓ cup milk, 1 tsp salt and ½ tsp pepper with your hands. Don't overmix.","Shape into a loaf on a lined pan, spread ½ cup ketchup on top, and bake 1 hour (160°F inside).","Meanwhile boil 2½ lb peeled potatoes 15 to 20 minutes until soft. Drain and mash with 4 tbsp butter, ½ cup milk and salt.","Let the meatloaf rest 10 minutes before slicing."],
+"Beef & broccoli":["Start 1½ cups rice. Slice 1 lb flank steak very thin across the grain.","Mix the sauce: ½ cup soy sauce, 3 tbsp brown sugar, 1 tbsp cornstarch, ½ cup water, 3 minced garlic cloves.","Sear the beef in a very hot oiled skillet in batches, 2 minutes each, then set aside.","Add 4 cups broccoli and 2 tbsp water, cover, and steam 3 minutes.","Add the beef and sauce, stir 1 to 2 minutes until thick. Serve over rice."],
+"Shepherd's pie":["Heat the oven to 400°F. Boil 2 lb peeled potatoes until soft, then mash with butter, milk and salt.","Brown 1½ lb ground beef with 1 diced onion and drain.","Stir in 2 cups frozen mixed vegetables and 1 jar (12 oz) beef gravy. Simmer 5 minutes.","Spread the beef in a baking dish, cover with the mashed potatoes, and sprinkle with 1 cup cheese.","Bake 20 to 25 minutes until golden on top."],
+"Chili":["Brown 1½ lb ground beef with 1 diced onion in a big pot. Drain the fat.","Stir in 2 tbsp chili powder, 1 tsp cumin and 1 tsp salt.","Add 2 cans kidney beans (drained), 1 can (28 oz) crushed tomatoes and 1 cup water.","Simmer 45 minutes, stirring now and then.","Serve topped with shredded cheese, sour cream or onions."],
+"Steak, baked potato & salad":["Poke 4 potatoes with a fork and microwave 10 to 12 minutes (or bake at 400°F for an hour).","Take the steaks out 20 minutes early and season well with salt and pepper.","Sear in a very hot oiled skillet or grill 4 to 5 minutes a side for medium.","Rest the steaks 5 minutes.","Split the potatoes with butter and sour cream, and toss the greens with dressing."],
+"Sloppy joes":["Brown 1½ lb ground beef in a skillet and drain the fat.","Stir in a 15 oz can of sloppy joe sauce.","Simmer 5 minutes.","Toast the buns.","Pile on the meat and serve with chips."],
+"Lasagna":["Heat the oven to 375°F. Brown 1 lb ground beef, drain, and stir in a 24 oz jar of marinara.","Mix 15 oz ricotta, 1 egg, ½ cup parmesan and a pinch of salt.","In a 9x13 dish spread a little sauce, then layer noodles (no-boil works), ricotta, mozzarella and meat sauce. Repeat 3 times and finish with sauce and mozzarella.","Cover with foil and bake 45 minutes, then uncover and bake 15 more.","Let it rest 15 minutes before cutting."],
+"Beef stroganoff":["Boil 12 oz egg noodles.","Season 1½ lb thin beef strips with salt and pepper and sear in a hot oiled skillet in batches, then set aside.","Cook 8 oz sliced mushrooms and 1 diced onion in 2 tbsp butter 6 minutes. Stir in 1 tbsp flour.","Add 1½ cups beef broth, simmer until it thickens, then put the beef back in.","Take it off the heat, stir in 1 cup sour cream, and serve over the noodles."],
+"Pot roast":["Season a 3 lb chuck roast with salt and pepper. Brown all sides in a hot oiled pan (optional but tasty).","Put 1½ lb chunked potatoes, 4 carrots and 1 onion in the slow cooker and set the roast on top.","Sprinkle with 1 packet onion soup mix and pour in 1 cup beef broth.","Cook on low 8 hours until it falls apart.","Slice or shred, and spoon the juices over everything."],
+"Stuffed peppers":["Heat the oven to 375°F. Cut the tops off 4 bell peppers and scoop out the seeds.","Brown 1 lb ground beef with 1 diced onion and drain.","Stir in 1 cup cooked rice and 1 can (15 oz) tomato sauce, with salt, pepper and garlic powder.","Stuff the peppers, stand them in a baking dish with ¼ cup water, cover with foil and bake 30 minutes.","Top with shredded cheese and bake uncovered 10 more minutes."],
+"Philly cheesesteaks":["Slice 1 onion and 1 bell pepper thin. Cook in 1 tbsp oil 6 to 8 minutes until soft.","Push them to the side and add 1 lb shaved steak, season with salt and pepper, cook 3 to 4 minutes.","Mix it together and split into 4 piles in the pan.","Lay 2 slices provolone on each pile and cover for a minute to melt.","Scoop each pile into a toasted hoagie roll."],
+"Pork chops, applesauce & green beans":["Pat 4 pork chops dry and season with salt, pepper and garlic powder.","Sear in a hot oiled skillet 4 to 5 minutes a side, until 145°F inside. Rest 5 minutes.","In the same pan melt 2 tbsp butter with 2 minced garlic cloves.","Add 1 lb green beans and cook 5 to 6 minutes, tossing.","Serve the chops with the green beans and applesauce."],
+"Pulled pork sandwiches":["Rub a 3 to 4 lb pork shoulder with salt, pepper, paprika and brown sugar.","Put it in the slow cooker with ½ cup water or broth.","Cook on low 8 to 10 hours until it falls apart.","Pour off most of the liquid, shred the pork, and stir in 1 cup BBQ sauce.","Pile onto buns with coleslaw on top."],
+"Breakfast for dinner":["Heat the oven to 400°F. Lay 1 lb bacon on a foil-lined sheet pan and bake 15 to 20 minutes.","Mix pancake batter by the box directions.","Cook pancakes on a hot buttered griddle, flipping when bubbles form.","Scramble or fry 8 eggs with salt and pepper.","Serve with maple syrup and cut fruit."],
+"Sausage & peppers":["Brown 1½ lb Italian sausage links in an oiled skillet 8 minutes, turning.","Slice 2 bell peppers and 1 onion and add them to the pan.","Add ¼ cup water, cover, and cook 10 minutes until the sausage is cooked through (160°F).","Uncover and cook 3 more minutes so the peppers get a little color.","Serve in hoagie rolls or over rice."],
+"Pork fried rice":["Use 4 cups cold cooked rice (day-old works best). Dice 1 cup ham.","Scramble 3 eggs in a little oil in a big skillet, then set aside.","Add 2 tbsp oil, the ham and 1½ cups frozen peas and carrots. Cook 3 minutes.","Add the rice, press it flat and let it crisp 2 minutes, then stir. Repeat.","Stir in 3 tbsp soy sauce and the eggs, and serve."],
+"Ham & cheese sliders":["Heat the oven to 350°F. Cut a 12-pack of Hawaiian rolls in half sideways in one slab.","Put the bottom in a baking dish and layer ¾ lb deli ham and 8 slices Swiss cheese, then the top.","Melt 4 tbsp butter with 1 tbsp Dijon mustard and brush it over the tops.","Cover with foil and bake 15 minutes, then uncover and bake 5 more.","Cut apart and serve."],
+"Carnitas tacos":["Cut a 3 lb pork shoulder into big chunks. Season with salt, 1 tbsp cumin and 1 tsp oregano.","Put it in the slow cooker with 1 quartered onion, the juice of 1 orange and 2 limes.","Cook on low 8 hours, then shred.","Spread the pork on a sheet pan with a splash of the juices and broil 5 minutes until crispy at the edges.","Serve in warm tortillas with cilantro, onion and lime."],
+"Sheet-pan sausage & veggies":["Heat the oven to 425°F.","Slice 14 oz smoked sausage into coins. Cut 1½ lb potatoes small, plus 2 cups broccoli and 1 bell pepper.","Toss everything with 3 tbsp olive oil, 1 tsp garlic powder, 1 tsp paprika, salt and pepper.","Spread on a big sheet pan. Roast 25 to 30 minutes, stirring halfway.","Serve as is, or with a little mustard or BBQ sauce."],
+"Pork tenderloin & sweet potatoes":["Heat the oven to 425°F. Cube 2 sweet potatoes and toss with oil, salt and pepper on a sheet pan.","Rub a 1½ lb pork tenderloin with oil, salt, pepper and 1 tsp garlic powder.","Sear it in a hot skillet 2 minutes a side, then nestle it on the pan with the potatoes.","Roast 18 to 22 minutes until the pork reads 145°F.","Rest 5 minutes, slice, and serve with a green salad."],
+"Spaghetti carbonara":["Boil 1 lb spaghetti in salted water. Save 1 cup of the pasta water.","Cook 6 slices of chopped bacon until crisp.","Whisk 3 eggs, 1 cup grated parmesan and lots of black pepper in a bowl.","Drain the pasta and toss it with the bacon off the heat.","Pour in the egg mix and toss fast, adding pasta water bit by bit until it's creamy and not scrambled."],
+"Baked salmon, rice & asparagus":["Start 1½ cups rice. Heat the oven to 400°F.","Put 4 salmon fillets and 1 bunch trimmed asparagus on a lined sheet pan.","Melt 3 tbsp butter with 2 minced garlic cloves and the juice of ½ lemon. Brush it over everything and season with salt and pepper.","Bake 12 to 15 minutes until the salmon flakes easily.","Serve with rice and lemon wedges."],
+"Shrimp scampi":["Boil 12 oz linguine in salted water. Save ½ cup pasta water.","Melt 4 tbsp butter with 1 tbsp oil and cook 5 minced garlic cloves 1 minute.","Add 1 lb peeled shrimp, season with salt and red pepper flakes, and cook 2 minutes a side until pink.","Add the juice of 1 lemon and a splash of pasta water.","Toss in the pasta and chopped parsley."],
+"Fish tacos":["Mix ⅓ cup mayo with 1 to 2 tbsp chipotle sauce and a squeeze of lime.","Season 1 lb white fish (cod or tilapia) with chili powder, cumin, salt and pepper.","Cook in a hot oiled skillet 3 to 4 minutes a side until it flakes.","Toss 3 cups slaw mix with lime juice and a pinch of salt.","Flake the fish into warm tortillas and top with slaw and chipotle mayo."],
+"Garlic butter shrimp & rice":["Start 1½ cups rice and steam 1 lb green beans.","Melt 4 tbsp butter in a skillet and cook 5 minced garlic cloves 1 minute.","Add 1 lb peeled shrimp with salt and pepper. Cook 2 minutes a side until pink.","Squeeze in a little lemon if you have it.","Spoon the shrimp and butter over the rice."],
+"Tuna melts & tomato soup":["Heat 2 cans tomato soup on the stove.","Mix 2 cans drained tuna with ⅓ cup mayo, salt and pepper.","Spread the tuna on 4 slices of bread, add a slice of cheese, and top with the other slices.","Butter the outsides and cook in a skillet 3 minutes a side until golden and melty.","Cut and serve with the soup for dipping."],
+"Crispy baked cod & fries":["Heat the oven to 425°F and bake 1 bag frozen fries.","Set out 2 bowls: 2 beaten eggs, and 1 cup panko mixed with salt, pepper and paprika.","Dip 4 cod fillets in egg, then panko. Put them on an oiled sheet pan.","Bake 15 to 18 minutes until golden and flaky.","Serve with tartar sauce and lemon."],
+"Shrimp stir-fry":["Start 1½ cups rice. Mix ¼ cup soy sauce, 1 tbsp cornstarch, 1 tbsp honey and ½ cup water.","Stir-fry 4 cups mixed vegetables in 1 tbsp oil over high heat 4 minutes.","Add 1 lb peeled shrimp and 3 minced garlic cloves, cook 2 to 3 minutes until pink.","Pour in the sauce and stir until thick.","Serve over rice."],
+"Salmon teriyaki bowls":["Start 1½ cups rice. Heat the oven to 400°F.","Put 4 salmon fillets on a lined pan, brush with ½ cup teriyaki sauce.","Bake 12 to 15 minutes, brushing once more halfway.","Slice 1 cucumber and 1 avocado.","Fill bowls with rice, flaked salmon and veggies, and drizzle with extra sauce."],
+"Homemade pizza night":["Heat the oven to 475°F (put the pan in to heat if you can).","Stretch 1 lb pizza dough into a circle on a floured counter.","Move it to the hot pan, spread ½ cup sauce, add 2 cups mozzarella and the toppings.","Bake 12 to 15 minutes until the crust is golden and the cheese bubbles.","Let it sit 2 minutes, then slice."],
+"Mac & cheese with salad":["Boil 12 oz elbow macaroni and drain.","In the same pot, melt 3 tbsp butter and whisk in 3 tbsp flour for 1 minute.","Slowly whisk in 2½ cups milk and cook until it thickens, about 5 minutes.","Take it off the heat and stir in 3 cups shredded cheddar, salt and pepper.","Stir in the pasta. Toss a quick salad on the side."],
+"Tofu veggie stir-fry":["Start 1½ cups rice. Press a 14 oz block of firm tofu in a towel 10 minutes, then cube it.","Toss the tofu with 1 tbsp cornstarch and fry in 2 tbsp oil until golden on all sides. Set aside.","Stir-fry 4 cups mixed veggies 4 minutes.","Add ¼ cup soy sauce, 2 minced garlic cloves, 1 tsp ginger and 1 tsp honey.","Toss in the tofu and serve over rice."],
+"Black bean burritos":["Warm 1 can black beans (drained) with ½ tsp cumin and a pinch of salt.","Warm 2 cups cooked rice.","Lay out 4 large tortillas and fill with rice, beans, cheese and salsa.","Fold in the sides and roll up tight.","Crisp seam-side down in a skillet 2 minutes a side if you like. Serve with sour cream."],
+"Grilled cheese & tomato soup":["Heat 2 cans tomato soup on the stove.","Butter one side of 8 slices of bread.","Put 4 slices butter-side down in a skillet over medium-low heat, add 2 slices of cheese each, top with bread butter-side up.","Cook 3 to 4 minutes a side until golden and melted.","Cut and serve with the soup."],
+"Eggplant Parmesan":["Heat the oven to 400°F. Slice 2 eggplants into ½-inch rounds and salt them for 10 minutes, then pat dry.","Dip in beaten eggs, then breadcrumbs mixed with parmesan. Bake on oiled sheet pans 20 minutes, flipping once.","Spread marinara in a baking dish and layer the eggplant, more sauce and mozzarella. Repeat.","Bake 25 minutes until bubbly.","Rest 10 minutes and serve with pasta or bread."],
+"Chickpea coconut curry":["Start 1½ cups rice. Cook 1 diced onion in oil 5 minutes, then add 2 garlic cloves.","Stir in 2 to 3 tbsp curry paste and cook 1 minute.","Add 1 can coconut milk and 2 cans chickpeas (drained). Simmer 15 minutes.","Stir in 4 cups spinach until it wilts.","Season with salt and lime, and serve over rice."],
+"Pasta primavera":["Boil 12 oz penne.","Slice 1 zucchini and 1 bell pepper, halve 1 cup cherry tomatoes.","Sauté the zucchini and pepper in 3 tbsp olive oil 5 minutes, add the tomatoes and 2 garlic cloves for 2 minutes.","Toss with the pasta, a splash of pasta water and ½ cup parmesan.","Season with salt, pepper and basil if you have it."],
+"Baked potato bar":["Heat the oven to 400°F. Scrub 4 to 6 big russet potatoes and poke them with a fork.","Rub with oil and salt and bake right on the rack 50 to 60 minutes until soft.","While they bake, steam 2 cups broccoli and chop chives.","Set out shredded cheese, sour cream, butter and the veggies (and bacon bits if you like).","Split the potatoes and let everyone load their own."],
+"Veggie omelets & toast":["Chop ½ bell pepper and a handful of spinach.","Whisk 2 to 3 eggs per omelet with salt and pepper.","Soften the veggies in butter in a nonstick pan for 2 minutes, then pour in the eggs.","When the edges set, sprinkle cheese on half and fold it over. Cook 1 more minute.","Serve with buttered toast."],
+"Minestrone soup":["In a big pot, cook 1 diced onion, 2 carrots and 2 celery stalks in oil 5 minutes.","Add 1 can (28 oz) diced tomatoes, 6 cups vegetable broth, 1 tsp Italian seasoning, salt and pepper.","Simmer 15 minutes, then add 1 diced zucchini and 1 can kidney beans.","Add 1 cup small pasta and simmer 8 to 10 minutes until tender.","Serve with parmesan and bread."],
+"Cheese enchiladas":["Heat the oven to 375°F. Spread ½ cup enchilada sauce in a 9x13 dish.","Mix 3 cups shredded cheese with ½ diced onion.","Fill 8 tortillas with the cheese mix, roll them up, and line them seam-side down in the dish.","Pour 2 more cups sauce over the top and add 1 more cup cheese.","Bake 20 minutes until bubbly. Serve with sour cream."],
+"Marry Me chicken":["Season 4 thin chicken breasts with salt, pepper and Italian seasoning. Sear in a hot oiled skillet 5 minutes a side, then set aside.","In the same pan cook 3 minced garlic cloves and ⅓ cup chopped sun-dried tomatoes 1 minute.","Add ¾ cup chicken broth, ¾ cup heavy cream and ½ cup grated parmesan. Simmer 3 minutes.","Put the chicken back in and simmer 5 more minutes, spooning sauce over it.","Serve over pasta or rice with basil if you have it."],
+"Baked feta pasta":["Heat the oven to 400°F.","Put 2 pints cherry tomatoes and 4 garlic cloves in a baking dish. Set an 8 oz block of feta in the middle.","Drizzle with ⅓ cup olive oil, add salt, pepper and red pepper flakes. Bake 30 to 35 minutes until the tomatoes burst.","Meanwhile boil 12 oz penne.","Mash the feta and tomatoes into a sauce and toss in the pasta, adding basil if you have it."],
+"Smash burgers":["Mix ⅓ cup mayo, 2 tbsp ketchup and a little pickle juice for the sauce. Toast the buns.","Roll 1½ lb ground beef into 8 balls.","Heat a cast iron skillet very hot. Put in 2 balls and smash flat with a spatula. Season with salt and pepper.","Cook 2 minutes until crusty, flip, add cheese, and cook 1 more minute.","Stack 2 patties per bun with sauce, pickles and onion."],
+"Birria tacos with consommé":["Soak 4 guajillo and 2 ancho chiles (stems and seeds out) in hot water 15 minutes, then blend with 4 garlic cloves, ½ onion, 1 tsp cumin, 1 tsp oregano and 1 cup of the water.","Season 3 lb beef chuck chunks with salt, brown them in a big pot, then add the chile sauce and 4 cups beef broth.","Cover and simmer about 3 hours until the beef shreds easily (or slow cooker on low 8 hours).","Shred the beef. Dip corn tortillas in the fat on top of the broth, fry in a skillet, add cheese and beef, and fold.","Serve with cups of the broth for dipping, plus onion and cilantro."],
+"Sun-dried tomato chicken & orzo":["Season 1½ lb chicken thighs and brown in an oiled skillet 5 minutes a side. Set aside.","Add 2 garlic cloves and ½ cup chopped sun-dried tomatoes, then 1½ cups orzo. Stir 1 minute.","Pour in 3 cups chicken broth, put the chicken back on top, cover, and simmer 12 to 15 minutes.","Stir in ½ cup heavy cream, 2 cups spinach and ½ cup parmesan.","Season and serve."],
+"Pesto pasta alla vodka":["Boil 1 lb penne. Save 1 cup pasta water.","Cook 3 minced garlic cloves in 2 tbsp butter, then stir in ¼ cup tomato paste and cook 3 minutes until darker.","Add a splash of vodka if using and cook it off.","Stir in 1 cup heavy cream and ⅓ cup pesto, simmer 2 minutes.","Toss in the pasta with ½ cup parmesan and pasta water until silky."],
+"Chicken gnocchi soup":["Cook 1 diced onion, 2 carrots and 2 celery stalks in 2 tbsp butter 5 minutes. Add 3 garlic cloves.","Add 6 cups chicken broth and 1 lb chicken breast. Simmer 20 minutes.","Take out the chicken, shred it, and put it back.","Add 1 lb potato gnocchi and cook 3 to 4 minutes until they float.","Stir in 1 cup heavy cream and 2 cups spinach. Season and serve."],
+"Lasagna soup":["Brown 1 lb Italian sausage with 1 diced onion in a big pot. Add 3 garlic cloves.","Stir in 1 can (28 oz) crushed tomatoes, 4 cups chicken broth and 1 tsp Italian seasoning.","Bring to a boil, add 8 lasagna noodles broken into pieces, and simmer 12 to 15 minutes until tender.","Mix 1 cup ricotta with ½ cup mozzarella and a little parmesan.","Ladle into bowls and top each with a scoop of the cheese mix."],
+"Million dollar baked spaghetti":["Heat the oven to 350°F. Boil 1 lb spaghetti and drain.","Brown 1 lb ground beef, drain, and stir in a 24 oz jar of marinara.","Mix 8 oz softened cream cheese with 1 cup ricotta and ½ cup sour cream.","In a 9x13 dish: half the pasta, all the cheese mix, the rest of the pasta, then the meat sauce. Top with 2 cups mozzarella.","Cover and bake 30 minutes, uncover for 10. Rest 10 minutes."],
+"Chicken tamale pie":["Heat the oven to 400°F. Mix 1 box cornbread mix by the directions and spread it in a greased 9x13 dish.","Bake 15 minutes until just set.","Mix 3 cups cooked shredded chicken with 1 can enchilada sauce and 1 cup corn.","Poke holes in the cornbread with a fork, spread the chicken on top, and add 1½ cups cheese.","Bake 15 to 20 more minutes. Top with sour cream and green onion."],
+"Beef enchilada casserole":["Heat the oven to 375°F. Brown 1 lb ground beef with 1 diced onion and drain.","Stir in 1 can (10 oz) enchilada sauce.","In a baking dish layer corn tortillas, beef, a little more sauce and cheese. Repeat 2 or 3 times.","Finish with sauce and 1 cup cheese, cover and bake 20 minutes.","Uncover, bake 5 more minutes, and serve with sour cream."],
+"Slow cooker queso beef chili":["Brown 1½ lb ground beef with 1 diced onion and drain.","Put it in the slow cooker with 2 cans kidney beans (drained), 1 can (28 oz) diced tomatoes and 1 packet chili seasoning.","Cook on low 6 hours or high 3 hours.","Stir in 1 jar (15 oz) queso dip for the last 15 minutes.","Serve with chips, cornbread or green onions."],
+"Pierogies with caramelized onions & bacon":["Cook 6 slices of chopped bacon until crisp, then set aside and keep 2 tbsp of the fat.","Slice 2 onions and cook them slowly in the fat over medium-low 20 minutes until golden.","Meanwhile boil 1 box frozen pierogies 4 minutes and drain.","Fry the pierogies in 2 tbsp butter 2 to 3 minutes a side until crisp.","Top with the onions, bacon and sour cream."],
+"Creamy chicken marsala":["Pound 4 chicken breasts thin, season with salt and pepper, and dust with flour.","Brown in oil and butter 4 minutes a side, then set aside.","Cook 8 oz sliced mushrooms in the pan 5 minutes.","Add ¾ cup marsala wine and ½ cup chicken broth, simmer 5 minutes until reduced, then stir in ¼ cup heavy cream.","Put the chicken back in for 2 minutes. Serve with pasta or mashed potatoes."],
+"Tuscan white bean stew":["Cook 1 diced onion and 4 garlic cloves in olive oil 5 minutes.","Add 3 cans white beans (drained), 1 can (14 oz) diced tomatoes and 3 cups vegetable broth.","Simmer 20 minutes, mashing some beans to thicken it.","Stir in 4 cups spinach until wilted.","Top with parmesan and serve with crusty bread."],
+"Salisbury steak":["Mix 1½ lb ground beef, ½ cup breadcrumbs, 1 egg, salt and pepper. Shape into 4 oval patties.","Brown 4 minutes a side in an oiled skillet, then set aside.","Cook 8 oz sliced mushrooms and 1 sliced onion in the pan 5 minutes, then stir in 2 tbsp flour.","Add 2 cups beef broth and simmer until it thickens. Put the patties back in for 10 minutes.","Serve over mashed potatoes with the gravy."]
+};
+const MORE=[
+["Chicken piccata",30,"Chicken","quick","Italian","chicken breasts, flour, butter, lemons, capers, chicken broth, angel hair pasta",["Boil 12 oz angel hair pasta. Slice 2 chicken breasts in half sideways to make 4 thin cutlets, season, and dust with flour.","Brown them in 2 tbsp butter and 1 tbsp oil, 3 to 4 minutes a side, then set aside.","Add ½ cup chicken broth, the juice of 2 lemons and 2 tbsp capers to the pan. Simmer 3 minutes, scraping up the brown bits.","Swirl in 2 more tbsp butter, then put the chicken back in to coat.","Serve over the pasta with the sauce spooned on top."]],
+["Baked ziti with sausage",50,"Pork","pasta","Italian","ziti, Italian sausage, marinara sauce, ricotta, mozzarella, parmesan",["Heat the oven to 375°F. Boil 1 lb ziti 2 minutes less than the box says, then drain.","Brown 1 lb Italian sausage (casings off) and stir in a 24 oz jar of marinara.","Mix the pasta with the sauce and 1 cup ricotta.","Spread it in a 9x13 dish, top with 2 cups mozzarella and ¼ cup parmesan.","Bake 20 to 25 minutes until bubbly and golden."]],
+["Cacio e pepe",20,"Meatless","pasta","Italian","spaghetti, pecorino romano, parmesan, black pepper, butter",["Boil 12 oz spaghetti in less water than usual so it gets starchy. Save 1½ cups of the water.","Toast 2 tsp coarse black pepper in 2 tbsp butter in a big skillet for 1 minute.","Add ¾ cup pasta water to the skillet, then the drained pasta.","Take it off the heat and add 1 cup finely grated pecorino and ½ cup parmesan a handful at a time, tossing fast and adding pasta water until creamy.","Serve right away with more pepper."]],
+["Spaghetti bolognese",60,"Beef","pasta","Italian","ground beef, onion, carrot, celery, garlic, crushed tomatoes, milk, spaghetti, parmesan",["Finely chop 1 onion, 1 carrot and 1 celery stalk. Cook in 2 tbsp olive oil 8 minutes until soft, then add 3 garlic cloves.","Add 1 lb ground beef, season with salt, and brown it.","Pour in ½ cup milk and simmer until it's mostly gone, then add a 28 oz can of crushed tomatoes.","Simmer on low 40 minutes, stirring now and then.","Toss with 1 lb cooked spaghetti and top with parmesan."]],
+["Pasta e fagioli",40,"Meatless","comfort","Italian","onion, carrot, celery, garlic, cannellini beans, diced tomatoes, vegetable broth, ditalini pasta, parmesan",["Cook 1 diced onion, 1 carrot and 1 celery stalk in olive oil 6 minutes, then add 3 garlic cloves.","Add 1 can (14 oz) diced tomatoes, 6 cups broth and 1 tsp Italian seasoning. Simmer 10 minutes.","Add 2 cans cannellini beans (drained) and mash a few against the pot to thicken it.","Add 1 cup ditalini and simmer 10 minutes until tender.","Serve with parmesan and a drizzle of olive oil."]],
+["Pesto chicken pasta",25,"Chicken","pasta","Italian","rotini, chicken breast, basil pesto, cherry tomatoes, parmesan",["Boil 12 oz rotini. Save ½ cup pasta water.","Cut 1 lb chicken into bites, season, and cook in olive oil 6 to 7 minutes.","Halve 1 cup cherry tomatoes and add them to the pan for 2 minutes.","Toss in the pasta, ½ cup pesto and a splash of pasta water.","Top with parmesan."]],
+["Stuffed shells",60,"Meatless","pasta","Italian","jumbo pasta shells, ricotta, mozzarella, parmesan, egg, spinach, marinara sauce",["Heat the oven to 375°F. Boil 20 jumbo shells until just tender and drain.","Mix 15 oz ricotta, 1 cup mozzarella, ½ cup parmesan, 1 egg and 1 cup chopped cooked spinach (squeezed dry).","Spread 1 cup marinara in a 9x13 dish. Fill each shell and line them up in the dish.","Pour 2 more cups sauce over the top and add 1 cup mozzarella.","Cover with foil and bake 25 minutes, then uncover for 10."]],
+["Mushroom risotto",45,"Meatless","comfort","Italian","arborio rice, mushrooms, onion, garlic, white wine, chicken or vegetable broth, butter, parmesan",["Keep 6 cups broth warm in a pot.","Cook 8 oz sliced mushrooms in butter until browned, then set aside.","Soften 1 diced onion and 2 garlic cloves, add 1½ cups arborio rice, and stir 2 minutes. Add ½ cup wine and stir until absorbed.","Add the broth one ladle at a time, stirring often, waiting until each is absorbed. This takes about 20 minutes.","Stir in the mushrooms, 2 tbsp butter and ¾ cup parmesan. It should be loose and creamy."]],
+["Sausage & broccoli orecchiette",30,"Pork","pasta","Italian","orecchiette, Italian sausage, broccoli, garlic, red pepper flakes, parmesan",["Boil 1 lb orecchiette. Add 4 cups chopped broccoli to the same pot for the last 3 minutes. Save 1 cup water and drain.","Brown 1 lb Italian sausage (casings off) in olive oil, breaking it up.","Add 4 sliced garlic cloves and a pinch of red pepper flakes for 1 minute.","Toss in the pasta and broccoli with a splash of pasta water.","Finish with lots of parmesan."]],
+["Chicken cacciatore",60,"Chicken","comfort","Italian","chicken thighs, bell peppers, onion, mushrooms, garlic, crushed tomatoes, Italian seasoning, pasta or bread",["Season 8 chicken thighs and brown in olive oil 5 minutes a side. Set aside.","Cook 1 sliced onion, 2 sliced bell peppers and 8 oz mushrooms 6 minutes. Add 3 garlic cloves.","Stir in a 28 oz can crushed tomatoes and 1 tsp Italian seasoning.","Nestle the chicken back in, cover, and simmer 30 minutes.","Serve over pasta or polenta, or with crusty bread."]],
+["Shrimp fra diavolo",25,"Seafood","pasta","Italian","linguine, shrimp, garlic, red pepper flakes, crushed tomatoes, parsley",["Boil 12 oz linguine.","Toss 1 lb peeled shrimp with salt and ½ tsp red pepper flakes, sear in olive oil 1 minute a side, and set aside.","Cook 4 garlic cloves 1 minute, add a 28 oz can of crushed tomatoes and another ½ tsp pepper flakes. Simmer 10 minutes.","Add the shrimp back for 2 minutes.","Toss with the pasta and parsley."]],
+["Chicken enchiladas verdes",50,"Chicken","comfort","Mexican","cooked chicken, salsa verde, sour cream, corn tortillas, Monterey Jack cheese, cilantro",["Heat the oven to 375°F. Mix 3 cups shredded chicken with ½ cup salsa verde and 1 cup cheese.","Warm 10 corn tortillas in the microwave under a damp towel so they don't crack.","Roll the filling into the tortillas and line them up in a 9x13 dish.","Mix 1½ cups salsa verde with ½ cup sour cream, pour it over, and top with 1½ cups cheese.","Bake 20 to 25 minutes. Top with cilantro."]],
+["Pozole rojo",90,"Pork","comfort","Mexican","pork shoulder, hominy, dried guajillo chiles, onion, garlic, chicken broth, oregano, cabbage, radishes, limes",["Cut 2 lb pork shoulder into chunks. Simmer in 8 cups broth with ½ onion and 4 garlic cloves for 1 hour.","Meanwhile soak 5 guajillo chiles (stems and seeds out) in hot water 15 minutes, then blend smooth with a cup of the soaking water.","Strain the chile sauce into the pot and add 2 cans hominy (drained) and 1 tsp oregano.","Simmer 20 more minutes and season with salt.","Serve with shredded cabbage, sliced radishes and lime."]],
+["Chicken tinga tostadas",35,"Chicken","quick","Mexican","chicken breast, onion, garlic, canned tomatoes, chipotles in adobo, tostada shells, refried beans, lettuce, crema",["Poach 1½ lb chicken in salted water 15 minutes, then shred.","Cook 1 sliced onion in oil 5 minutes, add 2 garlic cloves.","Blend a 14 oz can of tomatoes with 2 chipotles plus a spoon of the adobo, add to the pan, and simmer 5 minutes.","Stir in the chicken.","Spread refried beans on tostadas, top with chicken, lettuce and crema."]],
+["Carne asada",30,"Beef","grill","Mexican","flank or skirt steak, limes, orange, garlic, cumin, cilantro, tortillas, guacamole",["Marinate 2 lb steak in the juice of 2 limes and 1 orange, 4 garlic cloves, 1 tsp cumin, 1 tsp salt and a handful of cilantro, at least 1 hour (or overnight).","Heat the grill or a cast iron pan very hot.","Cook the steak 4 to 5 minutes a side.","Rest 5 minutes, then slice thin across the grain.","Serve in tortillas with guacamole, onion, cilantro and salsa."]],
+["Chile relleno casserole",50,"Meatless","comfort","Mexican","whole green chiles (canned), Monterey Jack cheese, eggs, milk, flour, salsa",["Heat the oven to 375°F and grease an 8x8 dish.","Split 2 cans (7 oz) whole green chiles open and lay half in the dish. Cover with 1½ cups cheese, then the rest of the chiles.","Whisk 5 eggs, 1 cup milk, ¼ cup flour and ½ tsp salt and pour it over.","Top with 1 more cup cheese and bake 35 to 40 minutes until puffed and set.","Rest 5 minutes and serve with salsa."]],
+["Chicken tortilla soup",35,"Chicken","comfort","Mexican","chicken breast, onion, garlic, diced tomatoes with green chiles, black beans, corn, chicken broth, cumin, tortilla chips, avocado",["Cook 1 diced onion and 3 garlic cloves in oil 5 minutes. Add 1 tsp cumin and 1 tsp chili powder.","Add 6 cups broth, 1 can tomatoes with green chiles and 1 lb chicken. Simmer 20 minutes.","Shred the chicken and put it back with 1 can black beans and 1 cup corn. Simmer 5 minutes.","Squeeze in a lime and season with salt.","Top bowls with crushed tortilla chips, avocado, cheese and cilantro."]],
+["Chilaquiles with eggs",25,"Meatless","quick","Mexican","tortilla chips, salsa verde or red enchilada sauce, eggs, queso fresco, sour cream, onion, cilantro",["Warm 2 cups salsa or enchilada sauce in a big skillet.","Add 8 cups thick tortilla chips and toss gently until coated but still a bit crunchy, about 2 minutes.","Fry 4 to 8 eggs sunny side up in another pan.","Top the chips with the eggs, crumbled queso fresco, sour cream, sliced onion and cilantro.","Eat right away before the chips get soggy."]],
+["Chicken burrito bowls",35,"Chicken","light","Mexican","chicken thighs, rice, lime, cilantro, black beans, corn, salsa, avocado, cheese",["Cook 1½ cups rice and stir in lime juice and chopped cilantro.","Season 1½ lb chicken thighs with chili powder, cumin, garlic powder and salt. Cook in a hot oiled pan 5 to 6 minutes a side, then chop.","Warm 1 can black beans and 1 cup corn.","Fill bowls with rice, chicken, beans and corn.","Top with salsa, avocado, cheese and sour cream."]],
+["Camarones a la diabla",25,"Seafood","quick","Mexican","shrimp, dried guajillo chiles, chipotles in adobo, tomato, garlic, onion, butter, rice",["Start 1½ cups rice. Soak 3 guajillo chiles (stems and seeds out) in hot water 10 minutes.","Blend the chiles with 2 chipotles, 1 tomato, 2 garlic cloves, ¼ onion and ½ cup water.","Melt 2 tbsp butter, pour in the sauce and simmer 5 minutes.","Add 1½ lb peeled shrimp and cook 3 to 4 minutes until pink.","Serve over rice with lime."]],
+["Albóndigas soup",50,"Beef","comfort","Mexican","ground beef, rice, egg, mint or cilantro, onion, garlic, tomato sauce, chicken broth, carrots, zucchini",["Mix 1 lb ground beef, ¼ cup uncooked rice, 1 egg, 2 tbsp chopped mint or cilantro and 1 tsp salt. Roll into 1-inch balls.","Cook 1 diced onion and 2 garlic cloves in oil, then add 8 cups broth and 1 can (8 oz) tomato sauce. Bring to a boil.","Drop in the meatballs and 2 sliced carrots. Simmer 20 minutes.","Add 2 sliced zucchini and simmer 10 more minutes.","Serve with lime and warm tortillas."]],
+["Pork chile verde",150,"Pork","comfort","Mexican","pork shoulder, tomatillos, poblano peppers, jalapeño, onion, garlic, cumin, chicken broth, tortillas",["Broil 1½ lb tomatillos (husked), 2 poblanos, 1 jalapeño and 1 onion until charred, about 10 minutes.","Blend them with 4 garlic cloves, 1 tsp cumin, a handful of cilantro and 1 cup broth.","Brown 3 lb cubed pork shoulder in batches in a big pot.","Pour the sauce over, cover, and simmer on low 2 hours until tender (or slow cooker on low 8 hours).","Serve with rice, beans and warm tortillas."]],
+["Chicken katsu curry",45,"Chicken","comfort","Japanese","chicken breasts, panko, eggs, flour, Japanese curry roux, potatoes, carrots, onion, rice",["Start 1½ cups rice. Cook 1 sliced onion in oil 5 minutes, add 2 cubed potatoes, 2 sliced carrots and 3½ cups water. Simmer 15 minutes.","Turn off the heat, stir in half a box of curry roux until melted, then simmer 5 minutes until thick.","Pound 2 chicken breasts thin and season. Coat in flour, then beaten egg, then panko.","Fry in ½ inch of oil 3 to 4 minutes a side until golden, then slice.","Serve the chicken on rice with the curry poured alongside."]],
+["Pad Thai",30,"Seafood","quick","Thai","flat rice noodles, shrimp, eggs, bean sprouts, green onions, peanuts, fish sauce, brown sugar, tamarind or lime, garlic",["Soak 8 oz rice noodles in hot water 8 minutes, then drain.","Mix the sauce: 3 tbsp fish sauce, 3 tbsp brown sugar, 2 tbsp tamarind paste (or lime juice) and 1 tbsp soy sauce.","Stir-fry 2 garlic cloves and 12 oz shrimp in oil 2 minutes. Push aside and scramble 2 eggs.","Add the noodles and sauce and toss 2 to 3 minutes until the noodles are soft.","Toss in 2 cups bean sprouts and sliced green onions. Top with crushed peanuts and lime."]],
+["Thai green curry chicken",30,"Chicken","one pan","Thai","chicken thighs, green curry paste, coconut milk, bell pepper, green beans, fish sauce, brown sugar, basil, rice",["Start 1½ cups jasmine rice.","Fry 3 tbsp green curry paste in 1 tbsp oil 1 minute, then add 1 can coconut milk.","Add 1½ lb sliced chicken thighs and simmer 8 minutes.","Add 1 sliced bell pepper and 1 cup green beans, plus 1 tbsp fish sauce and 1 tsp brown sugar. Simmer 5 minutes.","Stir in basil leaves and serve over rice."]],
+["Thai basil chicken",20,"Chicken","quick","Thai","ground chicken, garlic, Thai chiles or jalapeño, oyster sauce, soy sauce, fish sauce, sugar, basil, rice, eggs",["Start 1½ cups jasmine rice.","Mix 1 tbsp oyster sauce, 1 tbsp soy sauce, 2 tsp fish sauce and 1 tsp sugar.","Stir-fry 5 minced garlic cloves and 2 chopped chiles in oil 30 seconds over high heat.","Add 1 lb ground chicken and cook 5 minutes, then pour in the sauce and a big handful of basil.","Serve over rice with a crispy fried egg on top."]],
+["Beef bulgogi",30,"Beef","quick","Korean","thinly sliced ribeye or sirloin, soy sauce, brown sugar, sesame oil, garlic, ginger, pear or apple, green onions, rice",["Grate ½ pear or apple and mix with ⅓ cup soy sauce, 2 tbsp brown sugar, 1 tbsp sesame oil, 4 garlic cloves and 1 tsp ginger.","Toss 1½ lb very thinly sliced beef in it and marinate 15 minutes to overnight.","Start 1½ cups rice.","Cook the beef in batches in a very hot pan 2 to 3 minutes until caramelized.","Serve over rice with green onions and sesame seeds, and kimchi if you like."]],
+["Kung pao chicken",25,"Chicken","quick","Chinese","chicken thighs, peanuts, dried red chiles, bell pepper, green onions, garlic, ginger, soy sauce, rice vinegar, sugar, cornstarch, rice",["Start 1½ cups rice. Cut 1½ lb chicken into cubes and toss with 1 tbsp soy and 1 tbsp cornstarch.","Mix the sauce: 3 tbsp soy, 1 tbsp rice vinegar, 1 tbsp sugar, 1 tsp cornstarch, ¼ cup water.","Stir-fry 6 dried chiles 30 seconds, add the chicken and cook 5 minutes.","Add 1 diced bell pepper, 3 garlic cloves and 1 tsp ginger for 2 minutes.","Pour in the sauce, add ½ cup peanuts and green onions, and toss until glossy."]],
+["Vegetable lo mein",20,"Meatless","quick","Chinese","lo mein or spaghetti noodles, cabbage, carrots, mushrooms, green onions, soy sauce, oyster sauce, sesame oil, sugar",["Boil 8 oz noodles and drain.","Mix 3 tbsp soy sauce, 1 tbsp oyster sauce, 1 tsp sesame oil and 1 tsp sugar.","Stir-fry 2 cups shredded cabbage, 1 julienned carrot and 1 cup sliced mushrooms in oil 3 minutes.","Add the noodles and sauce and toss 2 minutes.","Finish with sliced green onions."]],
+["Lemongrass pork rice bowls",35,"Pork","light","Vietnamese","pork shoulder or chops, lemongrass, fish sauce, brown sugar, garlic, rice or rice noodles, lettuce, cucumber, carrots, herbs",["Slice 1½ lb pork thin. Mix 2 tbsp minced lemongrass, 3 tbsp fish sauce, 2 tbsp brown sugar, 3 garlic cloves and 1 tbsp oil, and marinate the pork 20 minutes.","Mix a dipping sauce: 3 tbsp fish sauce, 3 tbsp sugar, ½ cup warm water, the juice of 1 lime and a little garlic.","Cook the pork in a hot pan or grill until caramelized, 2 to 3 minutes a side.","Make rice or rice noodles and slice lettuce, cucumber and carrots.","Build bowls and pour the sauce over. Add mint or cilantro."]],
+["Chicken adobo",45,"Chicken","one pan","Filipino","chicken thighs, soy sauce, vinegar, garlic, bay leaves, black peppercorns, rice",["Put 8 chicken thighs in a pot with ½ cup soy sauce, ½ cup vinegar, 8 smashed garlic cloves, 3 bay leaves and 1 tsp peppercorns.","Marinate 20 minutes if you have time.","Bring to a boil, then cover and simmer 25 minutes.","Take the chicken out and brown it in a skillet while the sauce boils down by half.","Pour the sauce over the chicken and serve with lots of rice."]],
+["Red lentil dal",35,"Meatless","light","Indian","red lentils, onion, garlic, ginger, canned tomatoes, cumin, turmeric, garam masala, coconut milk, rice",["Start 1½ cups basmati rice. Rinse 1½ cups red lentils.","Cook 1 diced onion in oil 5 minutes, add 3 garlic cloves, 1 tbsp ginger, 1 tsp cumin and 1 tsp turmeric.","Add the lentils, 1 can (14 oz) tomatoes and 4 cups water. Simmer 20 minutes until soft.","Stir in ½ can coconut milk and 1 tsp garam masala, and season with salt.","Serve over rice with naan."]],
+["Keema with peas",30,"Beef","quick","Indian","ground beef or lamb, onion, garlic, ginger, tomatoes, peas, garam masala, cumin, chili powder, rice or naan",["Cook 1 diced onion in oil 6 minutes until golden. Add 3 garlic cloves and 1 tbsp ginger.","Add 1 lb ground beef and brown it.","Stir in 2 tsp garam masala, 1 tsp cumin, ½ tsp chili powder and 1 tsp salt.","Add 2 chopped tomatoes and 1 cup peas. Simmer 10 minutes.","Serve with rice or warm naan and a squeeze of lemon."]],
+["Chicken souvlaki with tzatziki",35,"Chicken","grill","Greek","chicken breast, lemon, garlic, oregano, olive oil, Greek yogurt, cucumber, pita, tomato, red onion",["Cube 1½ lb chicken and marinate in ¼ cup olive oil, the juice of 1 lemon, 3 garlic cloves, 2 tsp oregano and salt for 20 minutes.","Make tzatziki: 1 cup Greek yogurt, ½ grated cucumber (squeezed dry), 1 garlic clove, lemon and salt.","Thread the chicken on skewers and grill or broil 10 to 12 minutes, turning.","Warm the pitas.","Serve with tzatziki, sliced tomato and red onion."]],
+["Shakshuka",30,"Meatless","one pan","Middle Eastern","eggs, crushed tomatoes, onion, bell pepper, garlic, cumin, paprika, feta, crusty bread",["Cook 1 diced onion and 1 diced bell pepper in olive oil 6 minutes. Add 3 garlic cloves, 1 tsp cumin and 1 tsp paprika.","Pour in a 28 oz can of crushed tomatoes and simmer 10 minutes. Season with salt.","Make 6 little wells and crack an egg into each.","Cover and cook on low 6 to 8 minutes until the whites are set.","Top with feta and herbs and scoop up with bread."]],
+["Beef kofta",30,"Beef","grill","Middle Eastern","ground beef, onion, garlic, parsley, cumin, coriander, cinnamon, pita, hummus, tomato, cucumber",["Grate ½ onion and mix with 1½ lb ground beef, 2 garlic cloves, ¼ cup chopped parsley, 1 tsp cumin, 1 tsp coriander, ¼ tsp cinnamon and 1 tsp salt.","Shape into 8 long ovals (on skewers if you have them).","Grill or pan-fry 3 to 4 minutes a side.","Chop tomato and cucumber into a quick salad.","Serve with warm pita and hummus."]],
+["Chicken & chorizo paella",50,"Chicken","one pan","Spanish","chicken thighs, Spanish chorizo, short-grain rice, onion, bell pepper, garlic, smoked paprika, saffron, chicken broth, peas, lemon",["Brown 1 lb chopped chicken thighs and 4 oz sliced chorizo in a wide pan. Set aside.","Cook 1 onion and 1 bell pepper 5 minutes, then add 3 garlic cloves and 1 tsp smoked paprika.","Stir in 1½ cups rice, then 4 cups hot broth with a pinch of saffron. Put the meat back in.","Simmer uncovered 18 to 20 minutes without stirring. Scatter in 1 cup peas for the last 5.","Turn up the heat for 1 minute to crisp the bottom, then serve with lemon."]],
+["Jerk chicken with rice & peas",45,"Chicken","grill","Caribbean","chicken thighs or drumsticks, jerk seasoning or paste, lime, rice, kidney beans, coconut milk, thyme, green onions",["Rub 2 lb chicken with 3 tbsp jerk paste and lime juice. Marinate 30 minutes or overnight.","Rice and peas: simmer 1½ cups rice with 1 can kidney beans (drained), 1 can coconut milk, 1 cup water, thyme, green onion and salt, covered, 20 minutes.","Grill the chicken over medium heat or bake at 425°F for 30 to 35 minutes until charred and 175°F inside.","Rest 5 minutes.","Serve with the rice and peas and lime wedges."]],
+["Cuban picadillo",30,"Beef","quick","Cuban","ground beef, onion, bell pepper, garlic, tomato sauce, green olives, raisins, cumin, rice",["Start 1½ cups rice.","Cook 1 diced onion and 1 diced bell pepper in oil 5 minutes, then add 3 garlic cloves.","Add 1½ lb ground beef with 1 tsp cumin and salt, and brown it.","Stir in 1 can (8 oz) tomato sauce, ⅓ cup sliced olives and ¼ cup raisins. Simmer 10 minutes.","Serve over rice, with fried plantains or black beans if you like."]],
+["Lomo saltado",30,"Beef","quick","Peruvian","sirloin steak, red onion, tomatoes, soy sauce, red wine vinegar, garlic, cumin, frozen fries, rice",["Bake 1 bag frozen fries and start 1½ cups rice.","Cut 1½ lb sirloin into strips and season with salt, pepper and ½ tsp cumin.","Sear the beef in a very hot oiled pan in batches, 2 minutes each. Set aside.","Stir-fry 1 sliced red onion and 2 tomatoes in wedges 2 minutes with 2 garlic cloves, then add 3 tbsp soy sauce and 2 tbsp vinegar.","Toss in the beef and fries and serve with rice."]],
+["Arroz con pollo",50,"Chicken","one pan","Latin","chicken thighs, rice, onion, bell pepper, garlic, tomato sauce, chicken broth, cumin, peas, sazón seasoning",["Season 8 chicken thighs with sazón or cumin and salt. Brown in a big pot 5 minutes a side and set aside.","Cook 1 onion and 1 bell pepper 5 minutes, then add 3 garlic cloves.","Stir in 2 cups rice, 1 can (8 oz) tomato sauce and 3½ cups broth. Put the chicken on top.","Cover and simmer on low 25 minutes. Add 1 cup peas for the last 5.","Fluff the rice and serve with lime or hot sauce."]],
+["Moroccan chicken tagine",60,"Chicken","comfort","Moroccan","chicken thighs, onion, garlic, ginger, cumin, cinnamon, turmeric, chicken broth, chickpeas, dried apricots, green olives, couscous",["Season 8 chicken thighs and brown in olive oil. Set aside.","Cook 1 sliced onion 5 minutes, add 3 garlic cloves, 1 tsp each ginger, cumin and turmeric, and ½ tsp cinnamon.","Add 1½ cups broth, 1 can chickpeas, ½ cup dried apricots and ½ cup olives. Put the chicken back.","Cover and simmer 30 minutes.","Serve over couscous with cilantro and lemon."]],
+["Pork schnitzel",30,"Pork","comfort","German","boneless pork chops, flour, eggs, breadcrumbs, lemon, potatoes, cucumber salad or sauerkraut",["Boil 1½ lb small potatoes until tender, then toss with butter and parsley.","Pound 4 pork chops to ¼ inch thin and season with salt and pepper.","Coat in flour, then beaten egg, then breadcrumbs.","Fry in ½ inch of hot oil 2 to 3 minutes a side until golden.","Serve with lemon wedges, the potatoes and a cucumber salad or sauerkraut."]],
+["Croque monsieur",20,"Pork","quick","French","bread, ham, Gruyère or Swiss cheese, butter, flour, milk, Dijon mustard",["Heat the broiler.","Make a quick white sauce: melt 2 tbsp butter, whisk in 2 tbsp flour, then 1 cup milk until thick. Season and stir in ¼ cup cheese.","Spread Dijon on 4 slices of bread, add ham and cheese, and top with another slice.","Toast in a buttered skillet 2 to 3 minutes a side.","Spoon the sauce on top, add more cheese, and broil 2 to 3 minutes until bubbly."]]
+];
+const CUI={"Sheet-pan lemon chicken & potatoes":"Greek","Chicken fajitas":"Mexican","Chicken Alfredo":"Italian","Chicken stir-fry":"Chinese","Chicken pot pie":"American","Honey garlic chicken":"Chinese","Slow cooker salsa chicken tacos":"Mexican","Chicken Parmesan":"Italian","Chicken noodle soup":"American","Grilled chicken Caesar salad":"American","Chicken quesadillas":"Mexican","Butter chicken":"Indian","Teriyaki chicken bowls":"Japanese","BBQ chicken drumsticks":"American","Cheesy chicken & rice casserole":"American","Spaghetti & meatballs":"Italian","Ground beef tacos":"Mexican","Cheeseburgers & fries":"American","Beef stew":"American","Meatloaf & mashed potatoes":"American","Beef & broccoli":"Chinese","Shepherd's pie":"British","Chili":"American","Steak, baked potato & salad":"American","Sloppy joes":"American","Lasagna":"Italian","Beef stroganoff":"Russian","Pot roast":"American","Stuffed peppers":"American","Philly cheesesteaks":"American","Pork chops, applesauce & green beans":"American","Pulled pork sandwiches":"American","Breakfast for dinner":"American","Sausage & peppers":"Italian","Pork fried rice":"Chinese","Ham & cheese sliders":"American","Carnitas tacos":"Mexican","Sheet-pan sausage & veggies":"American","Pork tenderloin & sweet potatoes":"American","Spaghetti carbonara":"Italian","Baked salmon, rice & asparagus":"American","Shrimp scampi":"Italian","Fish tacos":"Mexican","Garlic butter shrimp & rice":"American","Tuna melts & tomato soup":"American","Crispy baked cod & fries":"British","Shrimp stir-fry":"Chinese","Salmon teriyaki bowls":"Japanese","Homemade pizza night":"Italian","Mac & cheese with salad":"American","Tofu veggie stir-fry":"Chinese","Black bean burritos":"Mexican","Grilled cheese & tomato soup":"American","Eggplant Parmesan":"Italian","Chickpea coconut curry":"Indian","Pasta primavera":"Italian","Baked potato bar":"American","Veggie omelets & toast":"American","Minestrone soup":"Italian","Cheese enchiladas":"Mexican","Marry Me chicken":"Italian","Baked feta pasta":"Greek","Smash burgers":"American","Birria tacos with consommé":"Mexican","Sun-dried tomato chicken & orzo":"Italian","Pesto pasta alla vodka":"Italian","Chicken gnocchi soup":"Italian","Lasagna soup":"Italian","Million dollar baked spaghetti":"Italian","Chicken tamale pie":"Mexican","Beef enchilada casserole":"Mexican","Slow cooker queso beef chili":"American","Pierogies with caramelized onions & bacon":"Polish","Creamy chicken marsala":"Italian","Tuscan white bean stew":"Italian","Salisbury steak":"American"};
+const REGION={Italian:"Italian",Mexican:"Mexican",American:"American",British:"European",Russian:"European",Polish:"European",German:"European",French:"European",Spanish:"European",Chinese:"Asian",Japanese:"Asian",Korean:"Asian",Thai:"Asian",Vietnamese:"Asian",Filipino:"Asian",Indian:"Indian",Greek:"Mediterranean","Middle Eastern":"Mediterranean",Moroccan:"Mediterranean",Caribbean:"Latin & Caribbean",Cuban:"Latin & Caribbean",Peruvian:"Latin & Caribbean",Latin:"Latin & Caribbean"};
+const MEALS=[
+["Sheet-pan lemon chicken & potatoes",45,"Chicken","one pan","chicken thighs, potatoes, lemon, garlic, olive oil, oregano","Toss everything in oil and seasoning, spread on one pan, roast at 425°F for about 40 minutes."],
+["Chicken fajitas",25,"Chicken","quick","chicken breast, bell peppers, onion, tortillas, fajita seasoning, sour cream","Slice chicken and veggies thin, sear in a hot pan with seasoning, serve in warm tortillas."],
+["Chicken Alfredo",30,"Chicken","pasta","fettuccine, chicken breast, butter, heavy cream, parmesan, garlic","Cook pasta, pan-fry chicken, melt butter with garlic, stir in cream and parmesan, toss it all together."],
+["Chicken stir-fry",25,"Chicken","light","chicken breast, broccoli, carrots, soy sauce, garlic, ginger, rice","Stir-fry chicken, add veggies, splash in soy, garlic and ginger. Serve over rice."],
+["Chicken pot pie",60,"Chicken","comfort","cooked chicken, frozen mixed vegetables, cream of chicken soup, pie crust","Mix chicken, veggies and soup in a dish, top with crust, bake at 400°F for 35 minutes."],
+["Honey garlic chicken",30,"Chicken","quick","chicken thighs, honey, soy sauce, garlic, rice, green beans","Brown chicken, add honey, soy and garlic, simmer until sticky. Rice and green beans on the side."],
+["Slow cooker salsa chicken tacos",240,"Chicken","slow cooker","chicken breast, jar of salsa, taco seasoning, tortillas, shredded cheese","Put chicken, salsa and seasoning in the slow cooker on high 4 hours, shred, fill tortillas."],
+["Chicken Parmesan",45,"Chicken","comfort","chicken cutlets, breadcrumbs, eggs, marinara sauce, mozzarella, spaghetti","Bread and pan-fry cutlets, top with sauce and cheese, bake 10 minutes. Serve on spaghetti."],
+["Chicken noodle soup",45,"Chicken","comfort","chicken breast, egg noodles, carrots, celery, onion, chicken broth","Simmer veggies and chicken in broth 20 minutes, shred chicken, add noodles until tender."],
+["Grilled chicken Caesar salad",25,"Chicken","light","chicken breast, romaine lettuce, croutons, parmesan, Caesar dressing","Grill or pan-sear chicken, slice it, toss with lettuce, croutons, cheese and dressing."],
+["Chicken quesadillas",20,"Chicken","quick","tortillas, cooked chicken, shredded cheese, bell peppers, salsa","Fill tortillas with chicken, cheese and peppers, crisp in a pan on both sides."],
+["Butter chicken",40,"Chicken","comfort","chicken thighs, butter, tomato sauce, heavy cream, garam masala, rice, naan","Brown chicken, simmer in butter, tomato sauce and spices, stir in cream. Serve with rice and naan."],
+["Teriyaki chicken bowls",30,"Chicken","light","chicken thighs, teriyaki sauce, rice, broccoli, edamame","Cook chicken in teriyaki sauce, steam broccoli, pile everything over rice."],
+["BBQ chicken drumsticks",50,"Chicken","grill","chicken drumsticks, BBQ sauce, corn on the cob, coleslaw","Bake or grill drumsticks 40 minutes, brush with sauce the last 10. Corn and slaw on the side."],
+["Cheesy chicken & rice casserole",70,"Chicken","comfort","chicken breast, rice, cream of mushroom soup, chicken broth, shredded cheese, broccoli","Stir uncooked rice, soup and broth in a dish, lay chicken and broccoli on top, cover and bake an hour, add cheese."],
+["Spaghetti & meatballs",40,"Beef","pasta","spaghetti, frozen meatballs, marinara sauce, parmesan, garlic bread","Simmer meatballs in sauce 20 minutes while the pasta cooks. Garlic bread on the side."],
+["Ground beef tacos",25,"Beef","quick","ground beef, taco seasoning, taco shells, lettuce, tomato, shredded cheese, sour cream","Brown beef with seasoning, set out shells and toppings so everyone builds their own."],
+["Cheeseburgers & fries",30,"Beef","grill","ground beef, burger buns, cheese slices, lettuce, tomato, frozen fries","Bake fries while you grill or pan-fry patties, melt cheese on top, build burgers."],
+["Beef stew",480,"Beef","slow cooker","stew beef, potatoes, carrots, onion, beef broth, tomato paste","Everything in the slow cooker on low 8 hours. Bread on the side for dipping."],
+["Meatloaf & mashed potatoes",75,"Beef","comfort","ground beef, breadcrumbs, eggs, onion, ketchup, potatoes, butter, milk","Mix and shape the loaf, glaze with ketchup, bake an hour at 350°F. Mash potatoes while it bakes."],
+["Beef & broccoli",25,"Beef","quick","flank steak, broccoli, soy sauce, brown sugar, garlic, rice","Sear thin steak slices, add broccoli and a soy, sugar and garlic sauce. Serve over rice."],
+["Shepherd's pie",60,"Beef","comfort","ground beef, frozen mixed vegetables, beef gravy, potatoes, butter, shredded cheese","Brown beef with veggies and gravy, spread mashed potatoes on top, bake 25 minutes until golden."],
+["Chili",60,"Beef","comfort","ground beef, kidney beans, canned tomatoes, onion, chili powder, shredded cheese","Brown beef and onion, add beans, tomatoes and spice, simmer 45 minutes. Top with cheese."],
+["Steak, baked potato & salad",40,"Beef","grill","steaks, potatoes, butter, sour cream, salad greens, dressing","Microwave or bake potatoes, sear steaks 4 minutes a side, rest, toss a quick salad."],
+["Sloppy joes",20,"Beef","quick","ground beef, sloppy joe sauce, burger buns, chips","Brown beef, stir in sauce, simmer 5 minutes, pile on buns."],
+["Lasagna",90,"Beef","pasta","lasagna noodles, ground beef, marinara sauce, ricotta, mozzarella, parmesan","Layer noodles, meat sauce and cheeses, cover and bake an hour at 375°F. Makes leftovers."],
+["Beef stroganoff",35,"Beef","comfort","beef strips, mushrooms, onion, beef broth, sour cream, egg noodles","Brown beef, cook mushrooms and onion, add broth, simmer, stir in sour cream. Over noodles."],
+["Pot roast",480,"Beef","slow cooker","chuck roast, potatoes, carrots, onion, onion soup mix, beef broth","Roast and veggies in the slow cooker with soup mix and broth, low 8 hours."],
+["Stuffed peppers",60,"Beef","comfort","bell peppers, ground beef, rice, tomato sauce, shredded cheese","Fill hollowed peppers with cooked beef, rice and sauce, top with cheese, bake 35 minutes."],
+["Philly cheesesteaks",25,"Beef","quick","shaved steak, onion, bell peppers, provolone, hoagie rolls","Cook steak with onions and peppers, melt provolone over it, scoop into rolls."],
+["Pork chops, applesauce & green beans",30,"Pork","quick","pork chops, applesauce, green beans, butter, garlic","Season and pan-sear chops 5 minutes a side, sauté green beans in garlic butter."],
+["Pulled pork sandwiches",480,"Pork","slow cooker","pork shoulder, BBQ sauce, burger buns, coleslaw","Slow cook pork low 8 hours, shred, mix with BBQ sauce, pile on buns with slaw."],
+["Breakfast for dinner",25,"Pork","comfort","bacon, eggs, pancake mix, maple syrup, fruit","Bake bacon on a sheet pan, make pancakes and eggs, fruit on the side."],
+["Sausage & peppers",30,"Pork","one pan","Italian sausage, bell peppers, onion, hoagie rolls","Brown sausages, add sliced peppers and onion, cook until soft, serve in rolls."],
+["Pork fried rice",20,"Pork","quick","cooked rice, ham, eggs, frozen peas and carrots, soy sauce","Fry cold rice in a hot pan with ham and veggies, scramble in eggs, season with soy."],
+["Ham & cheese sliders",25,"Pork","quick","Hawaiian rolls, deli ham, Swiss cheese, butter, mustard","Layer ham and cheese in the rolls, brush with mustard butter, bake 15 minutes."],
+["Carnitas tacos",480,"Pork","slow cooker","pork shoulder, orange, lime, cumin, onion, tortillas, cilantro","Slow cook pork with citrus and cumin, shred, crisp in a pan, serve in tortillas."],
+["Sheet-pan sausage & veggies",35,"Pork","one pan","smoked sausage, potatoes, broccoli, bell peppers, olive oil","Chop everything bite size, toss with oil and seasoning, roast at 425°F for 25 to 30 minutes."],
+["Pork tenderloin & sweet potatoes",45,"Pork","light","pork tenderloin, sweet potatoes, olive oil, garlic powder, green salad","Roast tenderloin and sweet potato cubes at 425°F for about 25 minutes, rest, slice."],
+["Spaghetti carbonara",25,"Pork","pasta","spaghetti, bacon, eggs, parmesan, black pepper","Crisp bacon, toss hot pasta with eggs and parmesan off the heat, add bacon and pepper."],
+["Baked salmon, rice & asparagus",30,"Seafood","light","salmon fillets, lemon, butter, rice, asparagus","Bake salmon and asparagus at 400°F for 12 to 15 minutes with lemon butter. Rice on the side."],
+["Shrimp scampi",25,"Seafood","pasta","shrimp, linguine, butter, garlic, lemon, parsley","Cook pasta, sauté shrimp in garlic butter, add lemon, toss together."],
+["Fish tacos",30,"Seafood","light","white fish, cabbage slaw mix, tortillas, lime, mayo, chipotle sauce","Season and pan-sear fish, flake into tortillas, top with slaw and chipotle mayo."],
+["Garlic butter shrimp & rice",20,"Seafood","quick","shrimp, butter, garlic, rice, green beans","Sauté shrimp in lots of garlic butter for 4 minutes. Rice and green beans on the side."],
+["Tuna melts & tomato soup",20,"Seafood","comfort","canned tuna, mayo, bread, cheese slices, tomato soup","Mix tuna and mayo, grill as a sandwich with cheese, heat soup."],
+["Crispy baked cod & fries",35,"Seafood","comfort","cod fillets, breadcrumbs, eggs, frozen fries, tartar sauce, lemon","Bread the cod, bake with the fries at 425°F for about 20 minutes."],
+["Shrimp stir-fry",20,"Seafood","light","shrimp, mixed stir-fry vegetables, soy sauce, garlic, rice","Stir-fry veggies, add shrimp until pink, toss with soy and garlic. Over rice."],
+["Salmon teriyaki bowls",30,"Seafood","light","salmon fillets, teriyaki sauce, rice, cucumber, avocado","Glaze and bake salmon, flake over rice with sliced cucumber and avocado."],
+["Homemade pizza night",40,"Meatless","comfort","pizza dough, pizza sauce, mozzarella, toppings","Stretch dough, add sauce, cheese and toppings, bake at 475°F for 12 to 15 minutes."],
+["Mac & cheese with salad",30,"Meatless","comfort","elbow macaroni, cheddar, milk, butter, flour, salad greens","Make a cheese sauce with butter, flour, milk and cheddar, stir into cooked macaroni. Side salad."],
+["Tofu veggie stir-fry",25,"Meatless","light","firm tofu, mixed vegetables, soy sauce, garlic, ginger, rice","Crisp tofu cubes in a pan, add veggies and sauce, serve over rice."],
+["Black bean burritos",25,"Meatless","quick","black beans, rice, tortillas, shredded cheese, salsa, sour cream","Warm beans and rice, roll into tortillas with cheese and salsa, crisp in a pan if you like."],
+["Grilled cheese & tomato soup",15,"Meatless","comfort","bread, cheese slices, butter, tomato soup","Butter the bread, grill sandwiches golden, heat soup."],
+["Eggplant Parmesan",60,"Meatless","comfort","eggplant, breadcrumbs, eggs, marinara sauce, mozzarella, parmesan","Bread and bake eggplant slices, layer with sauce and cheese, bake 25 minutes."],
+["Chickpea coconut curry",35,"Meatless","one pan","chickpeas, coconut milk, curry paste, spinach, onion, rice","Soften onion, stir in curry paste, coconut milk and chickpeas, simmer, wilt in spinach. Over rice."],
+["Pasta primavera",25,"Meatless","pasta","penne, zucchini, bell peppers, cherry tomatoes, olive oil, parmesan","Sauté veggies in olive oil, toss with pasta and parmesan."],
+["Baked potato bar",60,"Meatless","comfort","potatoes, shredded cheese, sour cream, broccoli, chives, butter","Bake potatoes an hour at 400°F, set out toppings so everyone loads their own."],
+["Veggie omelets & toast",15,"Meatless","quick","eggs, bell peppers, spinach, cheese, bread","Whisk eggs, cook with chopped veggies and cheese, fold. Toast on the side."],
+["Minestrone soup",45,"Meatless","light","canned tomatoes, vegetable broth, small pasta, kidney beans, carrots, celery, zucchini","Simmer veggies in broth and tomatoes 20 minutes, add beans and pasta until tender."],
+["Cheese enchiladas",45,"Meatless","comfort","tortillas, shredded cheese, enchilada sauce, onion, sour cream","Roll cheese and onion in tortillas, cover with sauce and more cheese, bake 20 minutes."]
+,
+["Marry Me chicken", 25, "Chicken", "trending", "chicken breasts, sun-dried tomatoes, heavy cream, parmesan, chicken broth, garlic, pasta or rice", "Sear the chicken, then simmer it about 10 minutes in a creamy garlic, sun-dried tomato and parmesan sauce. Serve over pasta or rice.", "https://uzirecipies.com/tiktok-dinner-ideas/"],
+["Baked feta pasta", 35, "Meatless", "trending", "block of feta, cherry tomatoes, garlic, olive oil, penne", "Put the feta block in a dish surrounded by tomatoes and garlic, drizzle with oil, and bake at 400°F for 30 minutes. Mash it all together and toss with pasta.", "https://uzirecipies.com/tiktok-dinner-ideas/"],
+["Smash burgers", 15, "Beef", "trending", "ground beef (80/20), brioche buns, American cheese, onion, mayo, ketchup, pickles", "Press balls of beef paper-thin on a very hot skillet, flip after 2 minutes, and add cheese. Mix mayo and ketchup for the sauce.", "https://uzirecipies.com/tiktok-dinner-ideas/"],
+["Birria tacos with consommé", 180, "Beef", "trending", "beef chuck, dried guajillo chiles, ancho chiles, beef broth, corn tortillas, Oaxaca cheese, onion, cilantro", "Braise the beef in blended chiles and broth for about 3 hours, then shred it. Dip the tortillas in the broth, fry them with cheese and beef, and serve with a cup of broth for dipping.", "https://uzirecipies.com/tiktok-dinner-ideas/"],
+["Sun-dried tomato chicken & orzo", 30, "Chicken", "trending", "chicken thighs, orzo, sun-dried tomatoes, spinach, chicken broth, heavy cream, parmesan", "Brown the chicken, then cook the orzo right in the same skillet with broth and tomatoes. Finish with cream, spinach and parmesan.", "https://www.halfbakedharvest.com/recipes-to-cook-in-december-2026/"],
+["Pesto pasta alla vodka", 30, "Meatless", "trending", "penne, basil pesto, tomato paste, heavy cream, parmesan, garlic", "Cook the tomato paste and garlic, stir in cream and pesto, then toss with pasta and parmesan. The vodka is optional.", "https://www.halfbakedharvest.com/recipes-to-cook-in-december-2026/"],
+["Chicken gnocchi soup", 45, "Chicken", "trending", "chicken breast, potato gnocchi, carrots, celery, onion, chicken broth, heavy cream, spinach", "Simmer the vegetables and chicken in broth, shred the chicken, then add gnocchi, cream and spinach for the last 5 minutes.", "https://www.halfbakedharvest.com/recipes-to-cook-in-december-2026/"],
+["Lasagna soup", 45, "Pork", "trending", "Italian sausage, lasagna noodles, crushed tomatoes, chicken broth, onion, garlic, ricotta, mozzarella", "Brown the sausage and onion, add tomatoes and broth, and simmer broken noodles in it until tender. Top each bowl with ricotta and mozzarella.", "https://www.halfbakedharvest.com/recipes-to-cook-in-december-2026/"],
+["Million dollar baked spaghetti", 60, "Beef", "trending", "spaghetti, ground beef, marinara sauce, cream cheese, ricotta, mozzarella", "Layer the pasta with a creamy cheese mix and meat sauce, cover with mozzarella, and bake for 30 minutes.", "https://www.halfbakedharvest.com/recipes-to-cook-in-december-2026/"],
+["Chicken tamale pie", 60, "Chicken", "trending", "cooked chicken, enchilada sauce, corn, cornbread mix, shredded cheese", "Spread the cornbread batter in a dish, top with chicken mixed with enchilada sauce and corn, add cheese, and bake for about 35 minutes.", "https://www.yahoo.com/lifestyle/food-drink/articles/23-dinner-recipes-plain-december-183000338.html"],
+["Beef enchilada casserole", 45, "Beef", "trending", "ground beef, corn tortillas, enchilada sauce, onion, shredded cheese, sour cream", "Layer tortillas, beef cooked in enchilada sauce, and cheese like a lasagna. Bake for 25 minutes.", "https://www.foodiecrush.com/weekly-meal-plan-12-20-26/"],
+["Slow cooker queso beef chili", 360, "Beef", "trending", "ground beef, kidney beans, canned tomatoes, queso dip, chili seasoning, onion", "Brown the beef and onion, then put everything in the slow cooker on low for 6 hours. Stir the queso in at the end.", "https://www.halfbakedharvest.com/recipes-to-cook-in-december-2026/"],
+["Pierogies with caramelized onions & bacon", 30, "Pork", "trending", "frozen cheddar pierogies, onions, bacon, butter, sour cream", "Cook the bacon, caramelize sliced onions in the drippings, then pan-fry the boiled pierogies in butter. Top with sour cream.", "https://www.halfbakedharvest.com/recipes-to-cook-in-december-2026/"],
+["Creamy chicken marsala", 30, "Chicken", "trending", "chicken breasts, mushrooms, marsala wine, chicken broth, butter, heavy cream", "Sear the chicken, cook the mushrooms, and add marsala and broth. Simmer until it thickens, then finish with a splash of cream.", "https://www.halfbakedharvest.com/recipes-to-cook-in-december-2026/"],
+["Tuscan white bean stew", 40, "Meatless", "trending", "canned white beans, canned tomatoes, garlic, spinach, vegetable broth, parmesan, crusty bread", "Simmer the beans, tomatoes and garlic in broth for 20 minutes, wilt in the spinach, and top with parmesan. Serve with bread.", "https://www.foodiecrush.com/weekly-meal-plan-12-20-26/"],
+["Salisbury steak", 45, "Beef", "trending", "ground beef, breadcrumbs, egg, mushrooms, onion, beef broth, mashed potatoes", "Shape and brown the patties, then simmer them in a mushroom and onion gravy. Serve over mashed potatoes.", "https://www.yahoo.com/lifestyle/food-drink/articles/23-dinner-recipes-plain-december-183000338.html"]
+].map(([n,t,p,k,i,h,u])=>({n,t,p,k,i:i.split(", "),h,u,s:STEPS[n]}));
+MEALS.forEach(m=>m.c=CUI[m.n]||"American");
+MEALS.push(...MORE.map(([n,t,p,k,c,i,s])=>({n,t,p,k,c,i:i.split(", "),h:"",s})));
+const CUIS=[["any","Anywhere"],["Italian","Italian"],["Mexican","Mexican"],["Asian","Asian"],["Indian","Indian"],["Mediterranean","Mediterranean"],["Latin & Caribbean","Latin & Caribbean"],["European","European"],["American","American"]];
+const region=m=>REGION[m.c]||m.c||"";
+
+
+const PROS=["Chicken","Beef","Pork","Seafood","Meatless"];
+const TIMES=[["any","Any amount"],["20","20 min or less"],["30","30 min or less"],["60","An hour or less"],["slow","Slow cooker"]];
+const KINDS=[["any","Anything"],["trending","Trending now"],["quick","Quick"],["comfort","Comfort food"],["light","Lighter"],["pasta","Pasta"],["one pan","One pan"],["grill","Grill"]];
+const KLABEL=Object.fromEntries(KINDS.concat([["slow cooker","Slow cooker"],["family","Family recipe"]]));
+const KEY="dinnerDecider1";
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const daysAgo=s=>{const [y,m,d]=s.split("-").map(Number);return Math.round((new Date().setHours(0,0,0,0)-new Date(y,m-1,d))/864e5)};
+
+let S={fav:[],off:[],made:{},mine:[],week:null,tab:"week",f:{}};
+try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=Object.assign(S,s)}catch(e){}
+S.f=Object.assign({time:"any",pro:"any",kind:"any",cui:"any"},S.f);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const all=()=>MEALS.concat(S.mine);
+const byName=n=>all().find(m=>m.n===n);
+const tLabel=t=>t>=240?"Slow cooker":t>=90?Math.round(t/60*2)/2+" hours":t>=60?"About an hour":t+" min";
+let toastT;
+const toast=m=>{const t=$("toast");t.textContent=m;t.classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove("on"),2600)};
+
+/* filters */
+const FILT=[["fTime",TIMES,"time"],["fPro",[["any","Anything"]].concat(PROS.map(p=>[p,p])),"pro"],["fCui",CUIS,"cui"],["fKind",KINDS,"kind"]];
+function drawFilters(){for(const [id,opts,key] of FILT){const el=$(id);el.innerHTML=opts.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join("");el.value=S.f[key];el.classList.toggle("on",S.f[key]!=="any")}}
+for(const [id,,key] of FILT)$(id).onchange=e=>{S.f[key]=e.target.value;e.target.classList.toggle("on",e.target.value!=="any");save();spin()};
+drawFilters();
+
+const fits=m=>{const f=S.f;
+ if(f.time==="slow"&&m.t<240)return false;
+ if(f.time!=="any"&&f.time!=="slow"&&m.t>+f.time)return false;
+ if(f.pro!=="any"&&m.p!==f.pro)return false;
+ if(f.kind!=="any"&&m.k!==f.kind)return false;
+ if(f.cui!=="any"&&region(m)!==f.cui)return false;
+ return !S.off.includes(m.n)};
+
+function weighted(list){
+ const w=list.map(m=>(S.fav.includes(m.n)?3:1)*(S.made[m.n]&&daysAgo(S.made[m.n])<7?.15:1));
+ let r=Math.random()*w.reduce((a,b)=>a+b,0);
+ for(let i=0;i<list.length;i++){if((r-=w[i])<=0)return list[i]}
+ return list[list.length-1];
+}
+
+let cur=null;
+function spin(){
+ let list=all().filter(fits);
+ if(list.length>1&&cur)list=list.filter(m=>m.n!==cur.n);
+ cur=list.length?weighted(list):null;
+ drawPick();
+}
+function show(m){cur=m;drawPick();$("pick").scrollIntoView({behavior:"smooth",block:"start"})}
+
+const plateSvg=`<svg viewBox="0 0 86 86" aria-hidden="true"><ellipse cx="43" cy="80" rx="32" ry="5" fill="#00000018"/><circle cx="43" cy="42" r="38" fill="#f4f0ec" stroke="#e2d8d1" stroke-width="2"/><circle cx="43" cy="42" r="26" fill="#fff" stroke="#ebe2db" stroke-width="2"/><path d="M26 46c4-12 14-17 26-13 6 2 9 8 7 14-3 7-14 10-22 8-6-1-11-4-11-9z" fill="#e2602a"/><path d="M33 40c3-3 7-4 11-3" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round" opacity=".6"/><circle cx="52" cy="38" r="3.4" fill="#3f7d3a"/><circle cx="46" cy="49" r="3" fill="#ffc83d"/><circle cx="36" cy="47" r="2.6" fill="#3f7d3a"/></svg>`;
+
+function drawPick(){
+ const el=$("pick");
+ if(!cur){el.innerHTML=`<h2>Nothing matches</h2><p class="empty">No meals fit all of those choices. Set one of the filters back to Any.</p><div class="acts"><button class="btn main" id="rst">Clear filters</button></div>`;
+  $("rst").onclick=()=>{S.f={time:"any",pro:"any",kind:"any",cui:"any"};save();drawFilters();spin()};return}
+ const m=cur,fav=S.fav.includes(m.n),made=S.made[m.n];
+ const tags=[[tLabel(m.t),1],[m.c],[m.p],[m.k==="slow cooker"&&m.t>=240?"":KLABEL[m.k]||m.k,m.k==="trending"],[fav?"Favorite":""],[made?"Made "+(daysAgo(made)===0?"today":daysAgo(made)===1?"yesterday":daysAgo(made)+" days ago"):""]].filter(([x])=>x);
+ el.innerHTML=`<div class="ph">${plateSvg}<div><div class="eyebrow">Tonight, how about</div><h2>${esc(m.n)}</h2></div></div>
+ <div class="meta">${tags.map(([x,h])=>`<span class="tag${h?" hi":""}">${esc(x)}</span>`).join("")}</div>
+ <div class="acts"><button class="btn main" id="again">Pick something else</button><button class="btn ok" id="make">Let's make this</button><button class="btn heart" id="fav" aria-label="${fav?"Remove from":"Add to"} favorites" aria-pressed="${fav}">${fav?"♥":"♡"}</button></div>
+ <div class="recipe">
+  <div>${m.i.length?`<h3>You'll need</h3><ul class="need">${m.i.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:`<h3>You'll need</h3><p class="empty">No ingredients saved for this one.</p>`}</div>
+  <div><h3>How to make it <span class="hint">· serves about 4</span></h3>${m.s?`<ol class="steps">${m.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol><p class="small" style="margin:10px 0 0">Tap a step when it's done.</p>`:m.h?`<p>${esc(m.h)}</p>`:`<p class="empty">No steps saved. The video link below can help.</p>`}</div>
+ </div>
+ <div class="links"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.n+" recipe")}" target="_blank" rel="noopener">Watch a video of how to make it</a>${m.u&&/^https:\/\//.test(m.u)?`<a href="${esc(m.u)}" target="_blank" rel="noopener">Where it's trending</a>`:""}</div>`;
+ el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");
+ $("again").onclick=spin;
+ el.querySelector(".steps")?.addEventListener("click",e=>{const li=e.target.closest("li");if(li)li.classList.toggle("done")});
+ $("make").onclick=()=>{S.made[m.n]=today();save();drawPick();drawList();toast("Enjoy! It'll come up less for the next week.")};
+ $("fav").onclick=()=>{toggle("fav",m.n);drawPick()};
+}
+function toggle(k,n){const a=S[k],i=a.indexOf(n);i<0?a.push(n):a.splice(i,1);save();drawList()}
+
+/* tabs */
+function tab(t){S.tab=t;save();for(const x of ["week","fridge","meals"]){$("p-"+x).hidden=x!==t;$("t-"+x).setAttribute("aria-selected",x===t)}}
+document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)tab(b.dataset.tab)};
+tab(["week","fridge","meals"].includes(S.tab)?S.tab:"week");
+
+/* week */
+const DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+function planDay(idx,used,prevPro){
+ const d=new Date();d.setDate(d.getDate()+idx);
+ const weekend=d.getDay()===0||d.getDay()===6;
+ let pool=all().filter(m=>!S.off.includes(m.n)&&!used.includes(m.n)&&m.p!==prevPro&&(weekend||m.t<=45||m.t>=240));
+ if(!pool.length)pool=all().filter(m=>!S.off.includes(m.n)&&!used.includes(m.n));
+ return pool.length?weighted(pool).n:null;
+}
+function plan(){const used=[],out=[];let prev=null;
+ for(let i=0;i<7;i++){const n=planDay(i,used,prev);out.push(n);used.push(n);prev=n&&byName(n)?.p}
+ S.week={start:today(),meals:out};save();drawWeek()}
+function drawWeek(){
+ const w=S.week;
+ if(!w){$("weekGrid").innerHTML=`<p class="empty">Tap the button to get seven dinners and a shopping list.</p>`;$("shop").hidden=true;return}
+ const [y,mo,da]=w.start.split("-").map(Number);
+ $("weekGrid").innerHTML=w.meals.map((n,i)=>{const m=byName(n),d=new Date(y,mo-1,da+i);
+  return `<div class="day"><b>${DAYS[d.getDay()]} ${d.getMonth()+1}/${d.getDate()}</b>${m?`<button class="nm" data-sh="${i}">${esc(m.n)}</button><div class="mm">${esc(tLabel(m.t))} · ${esc(m.c||m.p)}</div>`:`<div class="nm">Leftovers night</div>`}<button class="btn sm sw" data-sw="${i}">Swap</button></div>`}).join("");
+ const items=[...new Set(w.meals.flatMap(n=>byName(n)?.i||[]).map(s=>s.toLowerCase()))].sort();
+ $("shopList").innerHTML=items.map(s=>`<li>${esc(s)}</li>`).join("");
+ $("shop").hidden=!items.length;
+}
+$("planBtn").onclick=plan;
+$("weekGrid").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.sw){const i=+b.dataset.sw,others=S.week.meals.filter((_,j)=>j!==i);const prev=i?byName(S.week.meals[i-1])?.p:null;
+  const n=planDay(i,S.week.meals,prev)||planDay(i,others,null);if(n){S.week.meals[i]=n;save();drawWeek()}}
+ if(b.dataset.sh){const m=byName(S.week.meals[+b.dataset.sh]);if(m)show(m)}};
+$("copyShop").onclick=async()=>{const t=[...$("shopList").children].map(li=>"- "+li.textContent).join("\n");
+ try{await navigator.clipboard.writeText("Shopping list\n"+t);toast("Shopping list copied")}catch(e){toast("Couldn't copy here. You can select the list and copy it.")}};
+
+/* fridge */
+function fridge(){
+ const have=$("fridgeIn").value.toLowerCase().split(/[,\n]+/).map(s=>s.trim().replace(/s$/,"")).filter(s=>s.length>1);
+ const out=$("fridgeRes");
+ if(!have.length){out.innerHTML=`<p class="empty">Type a few things first, like chicken, rice, cheese.</p>`;return}
+ const has=ing=>{const g=ing.toLowerCase();return have.some(h=>g.includes(h)||h.includes(g.replace(/s$/,"")))};
+ const res=all().filter(m=>!S.off.includes(m.n)&&m.i.length).map(m=>{const got=m.i.filter(has);return{m,got,miss:m.i.filter(x=>!has(x))}})
+  .filter(r=>r.got.length).sort((a,b)=>b.got.length/b.m.i.length-a.got.length/a.m.i.length||b.got.length-a.got.length).slice(0,6);
+ if(!res.length){out.innerHTML=`<p class="empty">None of the meals use those. Try other words, like "ground beef" or "pasta".</p>`;return}
+ out.innerHTML=res.map(r=>`<div class="ri"><div class="nm">${esc(r.m.n)}</div><div class="bar"><i style="width:${Math.round(r.got.length/r.m.i.length*100)}%"></i></div>
+  <div class="small">You have ${r.got.length} of ${r.m.i.length}. ${r.miss.length?"Still need: "+esc(r.miss.join(", ")):"You've got everything!"}</div>
+  <div class="row" style="margin-top:8px"><button class="btn sm" data-pk="${esc(r.m.n)}">See the recipe</button></div></div>`).join("");
+}
+$("fridgeBtn").onclick=fridge;
+$("fridgeRes").onclick=e=>{const b=e.target.closest("[data-pk]");if(b)show(byName(b.dataset.pk))};
+
+/* list */
+let limit=30;
+function drawList(){
+ const q=$("search").value.trim().toLowerCase(),sh=$("show").value;
+ let list=all();
+ if(sh==="fav")list=list.filter(m=>S.fav.includes(m.n));
+ if(sh==="mine")list=S.mine.slice();
+ if(sh==="off")list=list.filter(m=>S.off.includes(m.n));
+ if(q)list=list.filter(m=>(m.n+" "+m.i.join(" ")+" "+m.p+" "+(m.c||"")+" "+region(m)+" "+(KLABEL[m.k]||m.k)).toLowerCase().includes(q));
+ const vis=list.slice(0,limit);
+ $("mealList").innerHTML=vis.length?vis.map(m=>{const f=S.fav.includes(m.n),o=S.off.includes(m.n),mine=S.mine.includes(m);
+  return `<div class="li${o?" off":""}"><span><button class="ln" data-pk="${esc(m.n)}">${esc(m.n)}</button><small>${esc(tLabel(m.t))} · ${m.c?esc(m.c)+" · ":""}${esc(m.p)}${mine?" · yours":""}</small></span>
+  <button class="ib" data-fav="${esc(m.n)}" aria-label="Favorite" aria-pressed="${f}">${f?"♥":"♡"}</button>
+  <button class="ib" data-off="${esc(m.n)}" aria-label="${o?"Bring back":"Never pick this"}" title="${o?"Bring back":"Never pick this"}">${o?"↺":"✕"}</button>
+  ${mine?`<button class="ib" data-del="${esc(m.n)}" aria-label="Delete your meal" title="Delete">🗑</button>`:""}</div>`}).join(""):`<p class="empty">Nothing here yet.</p>`;
+ $("moreBtn").hidden=list.length<=limit;$("moreBtn").textContent=`Show more (${list.length-limit} left)`;
+}
+$("search").oninput=()=>{limit=30;drawList()};$("show").onchange=()=>{limit=30;drawList()};
+$("moreBtn").onclick=()=>{limit+=30;drawList()};
+$("mealList").onclick=e=>{const b=e.target.closest("button");if(!b)return;
+ if(b.dataset.pk)return show(byName(b.dataset.pk));
+ if(b.dataset.fav)toggle("fav",b.dataset.fav);
+ if(b.dataset.off){toggle("off",b.dataset.off);toast(S.off.includes(b.dataset.off)?"Got it, that one won't be picked":"It's back in the mix")}
+ if(b.dataset.del){const n=b.dataset.del;S.mine=S.mine.filter(m=>m.n!==n);save();drawList();toast("Deleted "+n)}
+ if(cur)drawPick();
+};
+$("aCui").innerHTML=Object.keys(REGION).sort().map(c=>`<option${c==="American"?" selected":""}>${c}</option>`).join("");
+$("aPro").innerHTML=PROS.map(p=>`<option>${p}</option>`).join("")+`<option>Other</option>`;
+$("aBtn").onclick=()=>{const n=$("aName").value.trim();if(!n){$("aName").focus();return}
+ if(byName(n)){toast("There's already a meal with that name");return}
+ S.mine.push({n,t:+$("aTime").value,p:$("aPro").value,c:$("aCui").value,k:"family",i:$("aIng").value.split(",").map(s=>s.trim()).filter(Boolean),h:""});
+ save();$("aName").value="";$("aIng").value="";drawList();toast("Saved "+n+". It can be picked now.")};
+
+/* ask Claude */
+let sample=null;
+window.claude?.use?.("sample").then(s=>{if(s){sample=s;$("askBtn").hidden=false}}).catch(()=>{});
+$("askBtn").onclick=async()=>{
+ const have=$("fridgeIn").value.trim(),out=$("askRes");
+ if(!have){out.innerHTML=`<p class="empty">Type what's in the fridge first.</p>`;return}
+ const b=$("askBtn");b.disabled=true;b.textContent="Thinking…";out.innerHTML="";
+ try{
+  const ideas=await sample.json(`A home cook has these ingredients: ${have}. Suggest 3 simple, family-friendly dinners they could make tonight, mostly from those plus common pantry staples. Reply with only JSON: an array of objects {"name":string,"minutes":number,"needs":string (anything extra to buy, or "nothing"),"steps":[4 to 6 short steps with amounts, serving 4]}.`);
+  const arr=Array.isArray(ideas)?ideas:[];
+  out.innerHTML=arr.slice(0,3).map((x,i)=>`<div class="ri"><div class="nm">${esc(x.name||"")}</div><div class="small">${esc(x.minutes||"?")} min · Extra to buy: ${esc(x.needs||"nothing")}</div><div class="row" style="margin-top:8px"><button class="btn sm" data-see="${i}">See the recipe</button><button class="btn sm" data-keep="${i}">Save to my meals</button></div></div>`).join("")||`<p class="empty">No ideas came back. Try again in a moment.</p>`;
+  const toMeal=x=>({n:String(x.name),t:+x.minutes||30,p:"Other",c:"",k:"family",i:x.needs&&x.needs!=="nothing"?String(x.needs).split(",").map(s=>s.trim()):[],h:"",s:Array.isArray(x.steps)?x.steps.map(String):undefined});
+  out.onclick=e=>{const k=e.target.closest("button");if(!k)return;const x=arr[+(k.dataset.keep??k.dataset.see)];if(!x)return;
+   if(k.dataset.see)return show(toMeal(x));
+   if(byName(x.name))return toast("Already saved");S.mine.push(toMeal(x));save();drawList();toast("Saved to your meals")};
+ }catch(e){out.innerHTML=`<p class="empty">${e&&e.code==="rate_limited"?"Too many asks right now, try again in a few minutes.":"Couldn't get ideas right now."}</p>`;if(e&&e.code==="not_granted")b.hidden=true}
+ b.disabled=false;b.textContent="Ask Claude for new ideas";
+};
+
+addEventListener("claude:export",e=>e.detail.setRows("#mealList",all().map(m=>({Meal:m.n,Time:tLabel(m.t),Main:m.p,Cuisine:m.c||"",Ingredients:m.i.join(", "),Steps:(m.s||[]).join(" "),Favorite:S.fav.includes(m.n)?"yes":""}))));
+
+spin();drawWeek();drawList();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('#fridgeIn,#search,#aName,#aIng').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+<script>if("serviceWorker" in navigator&&location.protocol==="https:"&&!self.claude)navigator.serviceWorker.register("sw.js").catch(()=>{});</script>
+</body>
+</html>
