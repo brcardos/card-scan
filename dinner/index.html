@@ -110,6 +110,16 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:800;min-height:44px;d
 .notes{margin-top:22px;padding-top:18px;border-top:1.5px solid var(--line)}.notes h3{font-size:20px;margin-bottom:8px}.notes textarea{min-height:64px;resize:vertical}
 .gift{margin-top:-72px;margin-bottom:16px;position:relative;border:3px solid var(--mus)}.gift+.pick{margin-top:0}
 .share{margin-top:20px}
+#gate{position:fixed;inset:0;z-index:20;background:var(--hd);overflow:auto;padding:max(28px,env(safe-area-inset-top)) 16px 40px}
+body.gated{overflow:hidden}
+.gin{max-width:440px;margin:0 auto;color:#fff}.gsub{color:#d7e6d5;margin:10px 0 18px}
+#gForm{background:var(--card);color:var(--ink);border-radius:20px;padding:20px;display:grid;gap:6px}
+#gForm label{font-weight:800;font-size:15px;margin-top:8px}.opt{font-weight:600;color:var(--mut)}
+#gForm .btn.main{margin-top:12px;width:100%}#gForm .lb{justify-self:center;margin-top:10px;font-size:15px}
+.seg{display:flex;background:var(--soft);border-radius:12px;padding:4px;gap:4px;margin-bottom:6px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--mut);font:800 15px Nunito,sans-serif}
+.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0002}
+.gerr{color:var(--link);font-weight:700;font-size:15px;margin:6px 0 0;min-height:1em}
 .tonight{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;background:#ffffff1f;border-radius:14px;padding:10px 14px;color:#fff}
 .tonight b{font-family:Fredoka,sans-serif;font-size:19px}.tonight .lb{color:#ffe08a}
 .sync .code{font:700 20px Fredoka,sans-serif;letter-spacing:.02em;background:var(--soft);border-radius:10px;padding:6px 12px;display:inline-block;margin:6px 0}
@@ -221,6 +231,13 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:800;min-height:44px;d
  </section>
 </main>
 
+<div id="gate" hidden>
+ <div class="gin">
+  <div class="brand" id="gBrand"></div>
+  <p class="gsub">Just your name and a 4-digit code. Your dinner plans, notes and favorites follow you to every phone and computer, and your family sees the same plan.</p>
+  <form id="gForm" novalidate></form>
+ </div>
+</div>
 <div class="toast" id="toast" role="status"></div>
 
 <script>
@@ -671,61 +688,108 @@ function drawTonight(){const t=S.tonight,el=$("tonight");
  el.hidden=false;el.innerHTML=`<span>Tonight${t.by?` (picked by ${esc(t.by)})`:""}:</span> <b>${esc(t.n)}</b> <button class="lb" id="tSee">See the recipe</button>`;
  $("tSee").onclick=()=>show(byName(t.n))}
 
-/* live family sync (Firebase Realtime Database over REST + server-sent events) */
-const FB=(()=>{try{return localStorage.getItem("dinnerFB")}catch(e){return null}})()||"https://dinner-app-ab353-default-rtdb.firebaseio.com";
+/* accounts + live family sync (Firebase Auth REST + Realtime Database REST + server-sent events) */
+const LS=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const FB=LS("dinnerFB")||"https://dinner-app-ab353-default-rtdb.firebaseio.com";
 var SY={on:false,last:null,es:null,timer:null,applying:false,ok:true};
-const canSync=()=>/^https?:\/\/[^/]+$/.test(FB)&&!FB.includes("__")&&(location.hostname==="brcardos.github.io"||location.hostname==="localhost");
-const docUrl=()=>FB+"/families/"+encodeURIComponent(S.fam)+".json";
+var AU=null;try{AU=JSON.parse(LS("dinnerAcct"))}catch(e){}
+const canSync=()=>/^https?:\/\/[^/]+$/.test(FB)&&(location.hostname==="brcardos.github.io"||location.hostname==="localhost");
+const saveAuth=()=>{try{AU?localStorage.setItem("dinnerAcct",JSON.stringify(AU)):localStorage.removeItem("dinnerAcct")}catch(e){}};
+const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
+const cleanName=n=>String(n||"").trim().replace(/\s+/g," ").slice(0,30);
+async function db(path,method="GET",body){const r=await fetch(FB+"/"+path+".json",{method,headers:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+const famPath=()=>"families/"+encodeURIComponent(S.fam);
+const req=(method,body)=>db(famPath(),method,body);
 const shared=()=>({week:S.week?{start:S.week.start,meals:S.week.meals.map(x=>x||"")}:null,tonight:S.tonight||null,notes:Object.entries(S.notes).sort(),fav:S.fav.slice().sort(),mine:S.mine.map(m=>({n:m.n,t:m.t,p:m.p,c:m.c||"",k:m.k||"family",i:m.i||[],h:m.h||"",s:m.s||[]}))});
 function norm(r){r=r||{};const w=r.week&&r.week.start?{start:String(r.week.start),meals:Array.from({length:7},(_,i)=>(r.week.meals||[])[i]||null)}:null;
  const arr=x=>Array.isArray(x)?x.filter(v=>v!=null):x&&typeof x==="object"?Object.values(x):[];
  return{week:w,tonight:r.tonight&&r.tonight.n?{n:String(r.tonight.n),by:String(r.tonight.by||""),d:String(r.tonight.d||"")}:null,
   notes:arr(r.notes).filter(x=>Array.isArray(x)&&x.length===2).map(([a,b])=>[String(a),String(b)]),fav:arr(r.fav).map(String),
   mine:arr(r.mine).filter(m=>m&&m.n).map(m=>({n:String(m.n),t:+m.t||30,p:String(m.p||"Other"),c:String(m.c||""),k:String(m.k||"family"),i:arr(m.i).map(String),h:String(m.h||""),s:arr(m.s).map(String)}))}}
+function merge(rem,loc){rem=norm(rem);loc=norm(loc);const notes=Object.fromEntries(loc.notes.concat(rem.notes)),names=new Set(rem.mine.map(x=>x.n));
+ return{week:rem.week||loc.week,tonight:rem.tonight||loc.tonight,notes:Object.entries(notes).sort(),fav:[...new Set(rem.fav.concat(loc.fav))].sort(),mine:rem.mine.concat(loc.mine.filter(x=>!names.has(x.n)))}}
+const forDb=m=>Object.assign({},m,{week:m.week?{start:m.week.start,meals:m.week.meals.map(x=>x||"")}:null,at:Date.now()});
 function apply(r){r=norm(r);SY.applying=true;
  S.week=r.week;S.tonight=r.tonight;S.notes=Object.fromEntries(r.notes);S.fav=r.fav;
  S.mine=r.mine.map(m=>Object.assign(m,{s:m.s.length?m.s:undefined}));
  save();SY.applying=false;SY.last=JSON.stringify(shared());
  drawWeek();drawList();drawTonight();if(cur&&!byName(cur.n))spin();else drawPick();}
-async function req(method,body){const r=await fetch(docUrl(),{method,headers:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 function setOk(ok){SY.ok=ok;drawSync()}
 function syncPush(){if(!SY||!SY.on||SY.applying)return;clearTimeout(SY.timer);SY.timer=setTimeout(async()=>{
  const now=shared(),last=SY.last?JSON.parse(SY.last):{},patch={};
  for(const k of Object.keys(now))if(JSON.stringify(now[k])!==JSON.stringify(last[k]))patch[k]=now[k];
  if(!Object.keys(patch).length)return;patch.at=Date.now();
  try{await req("PATCH",patch);SY.last=JSON.stringify(now);setOk(true)}catch(e){setOk(false)}},400)}
-function listen(){try{SY.es&&SY.es.close()}catch(e){}
- if(!window.EventSource)return;const es=new EventSource(docUrl());SY.es=es;let t;
+async function listen(){try{SY.es&&SY.es.close()}catch(e){}SY.es=null;
+ if(!window.EventSource||!SY.on)return;let t;
+ const es=new EventSource(FB+"/"+famPath()+".json");SY.es=es;
  const pull=()=>{clearTimeout(t);t=setTimeout(async()=>{try{const r=await req("GET");if(!SY.applying)apply(r);setOk(true)}catch(e){setOk(false)}},150)};
- es.addEventListener("put",pull);es.addEventListener("patch",pull);es.onerror=()=>setOk(false);es.onopen=()=>setOk(true)}
-async function join(code){
- code=String(code||"").trim().toLowerCase().replace(/\s+/g,"-");
- if(code.length<10)return toast("Family codes are at least 10 letters, like taco-maple-4821");
- S.fam=code;SY.last=null;
- try{const r=await req("GET");const loc=norm(shared());let m;
-  if(!r){m=loc}else{const rem=norm(r),notes=Object.fromEntries(loc.notes.concat(rem.notes)),names=new Set(rem.mine.map(x=>x.n));
-   m={week:rem.week||loc.week,tonight:rem.tonight||loc.tonight,notes:Object.entries(notes).sort(),fav:[...new Set(rem.fav.concat(loc.fav))].sort(),mine:rem.mine.concat(loc.mine.filter(x=>!names.has(x.n)))}}
-  await req("PUT",Object.assign({},m,{week:m.week?{start:m.week.start,meals:m.week.meals.map(x=>x||"")}:null,at:Date.now()}));
-  SY.on=true;apply(m);listen();setOk(true);toast("Synced with your family")}
- catch(e){delete S.fam;SY.on=false;save();drawSync();toast("Couldn't reach the family sync. Check your internet and the code.")}}
-function leave(){try{SY.es&&SY.es.close()}catch(e){}SY.on=false;delete S.fam;save();drawSync();toast("Stopped syncing. Your plan stays on this phone.")}
+ es.addEventListener("put",pull);es.addEventListener("patch",pull);
+ es.addEventListener("auth_revoked",()=>{es.close();listen()});es.addEventListener("cancel",()=>{es.close();setOk(false)});
+ es.onerror=()=>setOk(false);es.onopen=()=>setOk(true)}
+async function refresh(){if(!SY.on)return;try{const r=await req("GET");if(r&&!SY.applying)apply(r);setOk(true)}catch(e){setOk(false)}listen();loadMembers()}
+async function loadMembers(){try{const m=await db(famPath()+"/members");SY.members=m?Object.values(m).map(String):[];drawSync()}catch(e){}}
 const WORDS=["taco","maple","basil","pepper","noodle","mango","olive","garlic","lemon","pesto","salsa","cocoa","biscuit","ginger","honey","curry","pickle","waffle"];
-const newCode=()=>{const r=n=>WORDS[Math.floor(Math.random()*WORDS.length)];let a=r(),b=r();while(b===a)b=r();return a+"-"+b+"-"+String(1000+Math.floor(Math.random()*9000))};
-function drawSync(){const el=$("syncBox");if(!canSync()){el.hidden=true;return}el.hidden=false;
+const newCode=()=>{const r=()=>WORDS[Math.floor(Math.random()*WORDS.length)];let a=r(),b=r();while(b===a)b=r();return a+"-"+b+"-"+String(1000+Math.floor(Math.random()*9000))};
+/* join a family: add my name to it, then merge this phone's stuff into it */
+async function enterFamily(code,carry){
+ S.fam=code;await db("families/"+AU.key,"PATCH",{fam:code});
+ await db(famPath()+"/members","PATCH",{[AU.key.slice(5,17)]:AU.name});
+ const r=await req("GET");const m=carry?merge(r,shared()):norm(r);
+ if(!r||carry){const d=forDb(m);for(const k of Object.keys(d))if(d[k]==null||(Array.isArray(d[k])&&!d[k].length))d[k]=null;await req("PATCH",d)}
+ SY.on=true;apply(m);listen();loadMembers();setOk(true)}
+function signOut(quiet){try{SY.es&&SY.es.close()}catch(e){}SY.on=false;AU=null;saveAuth();delete S.fam;save();drawSync();showGate();if(!quiet)toast("Signed out")}
+async function joinOther(code){code=String(code||"").trim().toLowerCase().replace(/\s+/g,"-");
+ if(code.length<10)return toast("Family codes look like taco-maple-4821");
+ if(code===S.fam)return toast("You're already in that family");
+ try{await enterFamily(code,true);toast("You joined the family!")}catch(e){toast("Couldn't join. Check the code and your internet.")}}
+function drawSync(){const el=$("syncBox");if(!canSync()||!AU){el.hidden=true;return}el.hidden=false;
  $("sub").textContent=SY.on?"Synced with your family. Changes show up on every phone.":"Choose what sounds good, then let the app pick.";
- if(SY.on){el.innerHTML=`<h3><span class="dot${SY.ok?"":" off"}"></span>${SY.ok?"Synced with your family":"Waiting for internet…"}</h3><p class="small" style="margin:6px 0 4px">This week's plan, tonight's dinner, notes, favorites and your own meals stay the same on every phone with this code.</p><div class="code">${esc(S.fam)}</div><div class="row" style="margin-top:8px"><button class="btn sm" id="sCopy">Copy code</button><button class="btn sm" id="sNow">Sync now</button><button class="btn sm" id="sLeave">Stop syncing</button></div><p class="small" style="margin:8px 0 0">App version 5</p>`;
-  $("sCopy").onclick=async()=>{try{await navigator.clipboard.writeText(S.fam);toast("Code copied")}catch(e){toast("The code is "+S.fam)}};
-  $("sNow").onclick=()=>{refresh();toast("Checking for changes…")};
-  $("sLeave").onclick=leave}
- else{el.innerHTML=`<h3>Keep the family in sync</h3><p class="small" style="margin:6px 0 10px">Make a family code, then type the same code on everyone's phone. The week plan and tonight's dinner will match everywhere.</p><div class="row"><input id="sCode" placeholder="Family code, like taco-maple-4821" style="flex:1 1 220px" autocapitalize="none" autocomplete="off" spellcheck="false"><button class="btn main" id="sJoin" style="flex:0 1 auto">Join</button></div><div class="row" style="margin-top:10px"><button class="btn sm" id="sNew">Make a new family code</button></div><p class="small" style="margin:8px 0 0">App version 5</p>`;
-  $("sJoin").onclick=()=>join($("sCode").value);
-  $("sNew").onclick=()=>{$("sCode").value=newCode();toast("Here's your code. Tap Join, then type the same code on the other phones.")}}}
-if(canSync()&&S.fam){SY.on=true;SY.last=null;(async()=>{try{const r=await req("GET");if(r)apply(r);else{SY.last="{}";syncPush()}setOk(true)}catch(e){setOk(false)}listen()})()}
-async function refresh(){if(!SY.on)return;try{const r=await req("GET");if(r&&!SY.applying)apply(r);setOk(true)}catch(e){setOk(false)}listen()}
+ const mem=(SY.members||[]).filter(Boolean);
+ el.innerHTML=`<h3><span class="dot${SY.ok?"":" off"}"></span>${SY.ok?"Synced with your family":"Waiting for internet…"}</h3>
+ <p class="small" style="margin:6px 0 4px">${mem.length?"In your family: "+mem.map(esc).join(", ")+". ":""}The week plan, tonight's dinner, notes, favorites and your own meals match on every phone where someone in the family is signed in.</p>
+ <p class="small" style="margin:10px 0 0;font-weight:800">Invite someone: when they make their account, they type this family code</p>
+ <div class="code">${esc(S.fam||"")}</div>
+ <div class="row" style="margin-top:6px"><button class="btn sm" id="sCopy">Copy code</button><button class="btn sm" id="sNow">Sync now</button></div>
+ <details style="margin-top:12px"><summary>Join someone else's family</summary><div class="row" style="margin-top:6px"><input id="sCode" placeholder="Their family code, like taco-maple-4821" style="flex:1 1 220px" autocapitalize="none" autocomplete="off" spellcheck="false"><button class="btn main" id="sJoin" style="flex:0 1 auto">Join</button></div><p class="small" style="margin:6px 0 0">Your notes, favorites and meals come with you.</p></details>
+ <p class="small" style="margin:14px 0 0">Signed in as ${esc(AU.name)} · <button class="lb" id="sOut">Sign out</button></p>`;
+ $("sCopy").onclick=async()=>{try{await navigator.clipboard.writeText(S.fam);toast("Code copied")}catch(e){toast("The code is "+S.fam)}};
+ $("sNow").onclick=()=>{refresh();toast("Checking for changes…")};
+ $("sJoin").onclick=()=>joinOther($("sCode").value);
+ $("sOut").onclick=()=>signOut()}
+/* sign-in screen */
+$("gBrand").innerHTML=document.querySelector("header .brand").innerHTML;
+let gMode="new";
+function showGate(){if(!canSync())return;const g=$("gate");g.hidden=false;document.body.classList.add("gated");drawGate()}
+function hideGate(){$("gate").hidden=true;document.body.classList.remove("gated")}
+function drawGate(msg){const nu=gMode==="new";
+ $("gForm").innerHTML=`<div class="seg"><button type="button" data-m="new" aria-pressed="${nu}">New here</button><button type="button" data-m="in" aria-pressed="${!nu}">Sign in</button></div>
+ <label for="gName">Your name</label><input id="gName" autocomplete="off" autocapitalize="words" placeholder="Like Mom or Brian" value="${esc(S.who||"")}">
+ <label for="gPin">${nu?"Pick a 4-digit code":"Your 4-digit code"}</label><input id="gPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">
+ ${nu?`<label for="gCode">Family code <span class="opt">(optional)</span></label><input id="gCode" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="If someone invited you, type their code">`:""}
+ <p class="gerr" id="gErr" role="alert">${msg?esc(msg):""}</p>
+ <button class="btn main" id="gGo" type="submit">${nu?"Make my account":"Sign in"}</button>
+ <p class="small" style="margin:8px 0 0;text-align:center">${nu?"Remember your code. You'll use it with your name to sign in on other phones and computers.":"Forgot your code? Make a new account with a slightly different name."}</p>`;
+ $("gForm").querySelector(".seg").onclick=e=>{const b=e.target.closest("[data-m]");if(b){gMode=b.dataset.m;drawGate()}}}
+$("gForm").onsubmit=async e=>{e.preventDefault();const b=$("gGo"),nu=gMode==="new",name=cleanName($("gName").value),pin=$("gPin").value.trim();
+ const fail=m=>{$("gErr").textContent=m;b.disabled=false;b.textContent=nu?"Make my account":"Sign in"};
+ if(!name)return fail("Type your name.");if(!/^\d{4}$/.test(pin))return fail("The code is 4 numbers, like 2580.");
+ const code=nu&&$("gCode")?$("gCode").value.trim().toLowerCase().replace(/\s+/g,"-"):"";
+ if(code&&code.length<10)return fail("Family codes look like taco-maple-4821.");
+ b.disabled=true;b.textContent=nu?"Making your account…":"Signing in…";$("gErr").textContent="";
+ try{const low=name.toLowerCase(),key="acct_"+await sha("dinner|"+low+"|"+pin),nameKey="name_"+await sha("dinner-name|"+low);
+  if(nu){if(await db("families/"+nameKey))return fail("Someone already has that name. Sign in, or add a letter like "+name+" B.");
+   await db("families/"+nameKey,"PUT",{t:1});await db("families/"+key,"PUT",{name,fam:code||newCode()})}
+  const u=await db("families/"+key);if(!u)return fail("That name and code don't match. Check them and try again.");
+  AU={name:String(u.name||name),key};saveAuth();S.who=AU.name;$("who").value=S.who;save();
+  await enterFamily(String(u.fam),true);hideGate();toast(nu?"Welcome, "+AU.name+"!":"Hi "+AU.name+"! Everything is synced.")}
+ catch(err){fail("Couldn't connect. Check your internet and try again.")}};
 addEventListener("online",()=>{if(SY.on){syncPush();refresh()}});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refresh()});
 addEventListener("pageshow",e=>{if(e.persisted)refresh()});
+if(canSync()){if(AU&&S.fam){SY.on=true;refresh()}else if(AU){db("families/"+AU.key).then(u=>u&&u.fam?enterFamily(String(u.fam),true):signOut(true)).catch(()=>setOk(false))}else showGate()}
 drawSync();drawTonight();
+
 checkGift();addEventListener("hashchange",checkGift);
 $("pasteBtn").onclick=()=>{const v=$("pasteIn").value,i=v.indexOf("#share=");if(i<0||checkGift(v.slice(i).trim().split(/\s/)[0])===false)return toast("That doesn't look like a shared Dinner link");$("pasteIn").value="";scrollTo({top:0,behavior:"smooth"})};
 spin();drawWeek();drawList();
