@@ -110,6 +110,8 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:800;min-height:44px;d
 .notes{margin-top:22px;padding-top:18px;border-top:1.5px solid var(--line)}.notes h3{font-size:20px;margin-bottom:8px}.notes textarea{min-height:64px;resize:vertical}
 .gift{margin-top:-72px;margin-bottom:16px;position:relative;border:3px solid var(--mus)}.gift+.pick{margin-top:0}
 .share{margin-top:20px}
+.lb{all:unset;cursor:pointer;color:var(--link);font-weight:800;text-decoration:underline}.lb:focus-visible{outline:3px solid var(--mus)}
+.gw{list-style:none;padding:0;margin:8px 0 14px;display:grid;gap:4px}.gw li{display:grid;grid-template-columns:6em minmax(0,1fr);gap:8px;line-height:1.35}.gw b{color:var(--link)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;max-width:calc(100% - 32px);text-align:center;z-index:9}
 .toast.on{opacity:1}
 @keyframes pop{from{transform:translateY(6px);opacity:.6}to{transform:none;opacity:1}}
@@ -161,7 +163,7 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:800;min-height:44px;d
  <section class="panel" id="p-week" role="tabpanel" aria-labelledby="t-week">
   <h2>This week's dinners</h2>
   <p class="lead">Seven dinners, a different main ingredient each night and quicker meals on weeknights. Tap a meal to see the recipe.</p>
-  <button class="btn main" id="planBtn" style="flex:none">Plan a new week</button>
+  <div class="row"><button class="btn main" id="planBtn" style="flex:none">Plan a new week</button><button class="btn" id="sendWeek">Send this plan to family</button></div>
   <div class="week" id="weekGrid"></div>
   <div class="box" id="shop" hidden>
    <h3>Shopping list</h3>
@@ -496,13 +498,14 @@ function drawPick(){
   <div><h3>How to make it <span class="hint">· serves about 4</span></h3>${m.s?`<ol class="steps">${m.s.map(x=>`<li>${esc(x)}</li>`).join("")}</ol><p class="small" style="margin:10px 0 0">Tap a step when it's done.</p>`:m.h?`<p>${esc(m.h)}</p>`:`<p class="empty">No steps saved. The video link below can help.</p>`}</div>
  </div>
  <div class="notes"><label for="noteIn"><h3>Your notes</h3></label><textarea id="noteIn" rows="2" placeholder="Like: Dad wants extra cheese, use half the chili">${esc(S.notes[m.n]||"")}</textarea><div class="small" id="noteSaved">&nbsp;</div></div>
- <div class="links"><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.n+" recipe")}" target="_blank" rel="noopener">Watch a video of how to make it</a>${m.u&&/^https:\/\//.test(m.u)?`<a href="${esc(m.u)}" target="_blank" rel="noopener">Where it's trending</a>`:""}</div>`;
+ <div class="links"><button class="lb" id="sendT">Send tonight's pick to family</button><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(m.n+" recipe")}" target="_blank" rel="noopener">Watch a video of how to make it</a>${m.u&&/^https:\/\//.test(m.u)?`<a href="${esc(m.u)}" target="_blank" rel="noopener">Where it's trending</a>`:""}</div>`;
  el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop");
  $("again").onclick=spin;
  let nt;$("noteIn").oninput=e=>{const v=e.target.value.trim();clearTimeout(nt);nt=setTimeout(()=>{if(v)S.notes[m.n]=v;else delete S.notes[m.n];save();drawList();$("noteSaved").textContent="Saved"},500)};
  el.querySelector(".steps")?.addEventListener("click",e=>{const li=e.target.closest("li");if(li)li.classList.toggle("done")});
  $("make").onclick=()=>{S.made[m.n]=today();save();drawPick();drawList();toast("Enjoy! It'll come up less for the next week.")};
  $("fav").onclick=()=>{toggle("fav",m.n);drawPick()};
+ $("sendT").onclick=()=>send({tonight:m.n,mine:packMine([m.n])},"picked "+m.n+" for dinner tonight.","Tonight's dinner");
 }
 function toggle(k,n){const a=S[k],i=a.indexOf(n);i<0?a.push(n):a.splice(i,1);save();drawList()}
 
@@ -617,27 +620,42 @@ const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,"+").replace(/_/g,"/")))));
 $("who").value=S.who;$("who").oninput=e=>{S.who=e.target.value.trim();save()};
 function shareInfo(){const n=Object.keys(S.notes).length;$("shareInfo").textContent=`You have ${n} note${n===1?"":"s"}, ${S.fav.length} favorite${S.fav.length===1?"":"s"} and ${S.mine.length} meal${S.mine.length===1?"":"s"} of your own.`}
-$("shareBtn").onclick=async()=>{
- if(!S.who){$("who").focus();return toast("Type your name first so they know who it's from")}
+const packMine=names=>S.mine.filter(m=>!names||names.includes(m.n)).map(m=>({n:m.n,t:m.t,p:m.p,c:m.c,i:m.i,h:m.h,s:m.s}));
+async function send(data,text,title){
+ if(!S.who){tab("meals");$("who").focus();$("who").scrollIntoView({block:"center"});return toast("Type your name first so they know who it's from")}
  const base=location.protocol==="https:"&&/github\.io$/.test(location.hostname)?location.origin+location.pathname:"https://brcardos.github.io/card-scan/dinner/";
- const url=base+"#share="+enc({v:1,who:S.who,notes:S.notes,fav:S.fav,mine:S.mine.map(m=>({n:m.n,t:m.t,p:m.p,c:m.c,i:m.i,h:m.h,s:m.s}))});
- const text=S.who+" shared dinner notes with you. Open this to add them to your Dinner app:";
- try{if(navigator.share){await navigator.share({title:"Dinner notes",text,url});return}}catch(e){if(e&&e.name==="AbortError")return}
+ const url=base+"#share="+enc(Object.assign({v:2,who:S.who},data));
+ text=S.who+" "+text+" Open this in your Dinner app:";
+ try{if(navigator.share){await navigator.share({title,text,url});return}}catch(e){if(e&&e.name==="AbortError")return}
  try{await navigator.clipboard.writeText(text+"\n"+url);toast("Link copied. Paste it in a text to the family.")}catch(e){toast("Couldn't copy here. Open the app on your phone to share.")}
-};
+}
+$("shareBtn").onclick=()=>send({notes:S.notes,fav:S.fav,mine:packMine()},"shared dinner notes with you.","Dinner notes");
+$("sendWeek").onclick=()=>{if(!S.week)return toast("Plan a week first");send({week:S.week,mine:packMine(S.week.meals)},"sent you this week's dinner plan.","This week's dinners")};
+const fmtDay=(start,i)=>{const [y,mo,da]=start.split("-").map(Number),d=new Date(y,mo-1,da+i);return DAYS[d.getDay()].slice(0,3)+" "+(d.getMonth()+1)+"/"+d.getDate()};
 function checkGift(h0){
  const h=typeof h0==="string"?h0:location.hash;if(!h.startsWith("#share="))return false;
- let d;try{d=dec(h.slice(7))}catch(e){return}
+ let d;try{d=dec(h.slice(7))}catch(e){return false}
  const who=String(d.who||"Someone").slice(0,40),notes=d.notes&&typeof d.notes==="object"?d.notes:{},fav=Array.isArray(d.fav)?d.fav.map(String):[],mine=Array.isArray(d.mine)?d.mine:[];
+ const week=d.week&&Array.isArray(d.week.meals)&&/^\d{4}-\d\d-\d\d$/.test(d.week.start)?{start:d.week.start,meals:d.week.meals.slice(0,7).map(x=>x==null?null:String(x))}:null;
+ const tonight=typeof d.tonight==="string"?d.tonight:null;
  const nn=Object.keys(notes).length,g=$("gift");g.hidden=false;
- g.innerHTML=`<h3>${esc(who)} shared dinner notes with you</h3><p class="small" style="margin:4px 0 12px">${nn} note${nn===1?"":"s"}, ${fav.length} favorite${fav.length===1?"":"s"} and ${mine.length} meal${mine.length===1?"":"s"}. Your own notes are kept, and theirs get added underneath.</p><div class="row"><button class="btn main" id="gAdd" style="flex:0 1 auto">Add them to my app</button><button class="btn" id="gNo">No thanks</button></div>`;
+ let head,body,btn;
+ if(week){head=`${esc(who)} sent this week's dinner plan`;body=`<ul class="gw">${week.meals.map((n,i)=>`<li><b>${fmtDay(week.start,i)}</b> ${esc(n||"Leftovers night")}</li>`).join("")}</ul>`;btn="Use this plan"}
+ else if(tonight){head=`${esc(who)} picked tonight's dinner`;body=`<p style="margin:6px 0 12px;font-weight:800;font-size:20px">${esc(tonight)}</p>`;btn="Show me the recipe"}
+ else{head=`${esc(who)} shared dinner notes with you`;body=`<p class="small" style="margin:4px 0 12px">${nn} note${nn===1?"":"s"}, ${fav.length} favorite${fav.length===1?"":"s"} and ${mine.length} meal${mine.length===1?"":"s"}. Your own notes are kept, and theirs get added underneath.</p>`;btn="Add them to my app"}
+ g.innerHTML=`<h3>${head}</h3>${body}<div class="row"><button class="btn main" id="gAdd" style="flex:0 1 auto">${btn}</button><button class="btn" id="gNo">No thanks</button></div>`;
  const done=()=>{g.hidden=true;history.replaceState(null,"",location.pathname+location.search)};
  $("gNo").onclick=done;
  $("gAdd").onclick=()=>{
   for(const m of mine){if(m&&m.n&&!byName(String(m.n)))S.mine.push({n:String(m.n),t:+m.t||30,p:String(m.p||"Other"),c:String(m.c||""),k:"family",i:Array.isArray(m.i)?m.i.map(String):[],h:String(m.h||""),s:Array.isArray(m.s)?m.s.map(String):undefined})}
   for(const n of fav)if(!S.fav.includes(n))S.fav.push(n);
   for(const [n,t] of Object.entries(notes)){const v=String(t).trim(),cur=S.notes[n];if(!v||(cur&&cur.includes(v)))continue;S.notes[n]=cur?cur+"\n"+who+": "+v:(who+": "+v)}
-  save();done();drawList();drawPick();shareInfo();toast("Added! Look for \"With notes\" in All meals.")};
+  let msg="Added! Look for \"With notes\" in All meals.";
+  if(week){S.week=week;msg="You now have "+who+"'s plan for the week";tab("week")}
+  save();done();drawWeek();drawList();shareInfo();
+  if(tonight&&byName(tonight)){cur=byName(tonight);msg="Here's what's for dinner tonight"}
+  drawPick();scrollTo({top:0,behavior:"smooth"});toast(msg)};
+ return true;
 }
 const _dl=drawList;drawList=function(){_dl();shareInfo()};
 checkGift();addEventListener("hashchange",checkGift);
