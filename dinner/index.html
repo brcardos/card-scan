@@ -251,17 +251,17 @@ body:not(.t-home) main>.panel{padding-top:22px}
   <p class="lead">Seven dinners, a different main ingredient each night and quicker meals on weeknights. Tap a meal to see the recipe.</p>
   <div class="row"><button class="btn main" id="planBtn" style="flex:none">Plan a new week</button><button class="btn" id="toGroc">Add to grocery list</button><button class="btn" id="sendWeek">Send this plan to family</button></div>
   <div class="week" id="weekGrid"></div>
-  <div class="box sync" id="syncBox" hidden></div>
- </section>
 
- <section class="panel" id="p-cal" role="tabpanel" aria-labelledby="t-cal" hidden>
-  <h2>Dinner calendar</h2>
+  <h2 style="margin-top:34px">Dinner calendar</h2>
   <p class="lead">What you made and ate. Tapping "Let's make this" adds it here, and planned dinners show in light text. Tap a day to add or change it.</p>
   <div class="calhead"><button class="btn sm" id="calPrev" aria-label="Previous month">‹</button><h3 id="calTitle"></h3><button class="btn sm" id="calNext" aria-label="Next month">›</button></div>
   <div class="cal" id="calGrid"></div>
   <div class="box" id="dayBox"></div>
   <div class="box" id="stats"></div>
+   <div class="box sync" id="syncBox" hidden></div>
  </section>
+
+
 
  <section class="panel" id="p-groc" role="tabpanel" aria-labelledby="t-groc" hidden>
   <h2>Grocery list</h2>
@@ -269,19 +269,19 @@ body:not(.t-home) main>.panel{padding-top:22px}
   <div class="row"><input id="gAdd" placeholder="Add an item, like paper towels" style="flex:1 1 220px"><button class="btn main" id="gAddBtn" style="flex:0 1 auto">Add</button></div>
   <div id="grocList"></div>
   <div class="row" style="margin-top:14px"><button class="btn sm" id="gWeek">Add this week's dinners</button><button class="btn sm" id="gCopy">Copy list</button><button class="btn sm" id="gClear">Remove checked items</button></div>
-  <details class="box" id="pantryBox"><summary>Things you always have at home</summary><p class="small" style="margin:6px 0 10px">These get left off the list and count as "have" in the Fridge tab.</p><div class="chipset" id="pantryChips"></div><div class="row" style="margin-top:10px"><input id="pAdd" placeholder="Add one, like soy sauce" style="flex:1 1 200px"><button class="btn sm" id="pAddBtn">Add</button></div></details>
+  <p class="small" style="margin-top:14px">Checked items go to your <button class="lb" id="toHome">At home list</button> so the app knows you have them.</p>
  </section>
 
  <section class="panel" id="p-fridge" role="tabpanel" aria-labelledby="t-fridge" hidden>
-  <h2>What's in the fridge?</h2>
-  <p class="lead">Type what you have, separated by commas. You'll see which dinners need the least shopping.</p>
-  <textarea id="fridgeIn" rows="2" aria-label="Ingredients you have" placeholder="chicken, rice, broccoli, cheese"></textarea>
-  <div class="row" style="margin-top:10px">
-   <button class="btn main" id="fridgeBtn" style="flex:none">Find dinners</button>
-   <button class="btn" id="askBtn" hidden>Ask Claude for new ideas</button>
-  </div>
+  <h2>What's at home?</h2>
+  <p class="lead">Keep a list of what's in your fridge, freezer and cupboards. The app checks every meal against it, so you can see what you can make without going to the store. Your family shares this list.</p>
+  <div class="row"><input id="hAdd" aria-label="Add what you have" placeholder="Add what you have, like chicken, rice, cheese" style="flex:1 1 220px"><button class="btn main" id="hAddBtn" style="flex:0 1 auto">Add</button></div>
+  <div class="chipset" id="homeChips" style="margin-top:12px"></div>
+  <p class="small" id="homeInfo"></p>
   <div class="res" id="fridgeRes"></div>
+  <div class="row" style="margin-top:12px"><button class="btn" id="askBtn" hidden>Ask Claude for new ideas</button></div>
   <div class="res" id="askRes"></div>
+  <div class="box" id="pantryBox"><h3 style="margin:0">Things you always have</h3><p class="small" style="margin:4px 0 10px">Staples like salt, oil and rice. They count as "have" and get left off the grocery list.</p><div class="chipset" id="pantryChips"></div><div class="row" style="margin-top:10px"><input id="pAdd" placeholder="Add one, like soy sauce" style="flex:1 1 200px"><button class="btn sm" id="pAddBtn">Add</button></div></div>
  </section>
 
  <section class="panel" id="p-meals" role="tabpanel" aria-labelledby="t-meals" hidden>
@@ -343,10 +343,9 @@ body:not(.t-home) main>.panel{padding-top:22px}
 </main>
 <nav class="tabs" role="tablist" aria-label="Sections">
  <button role="tab" id="t-home" data-tab="home"><span class="ic" aria-hidden="true">🍽️</span>Tonight</button>
- <button role="tab" id="t-week" data-tab="week"><span class="ic" aria-hidden="true">🗓️</span>Week</button>
- <button role="tab" id="t-cal" data-tab="cal"><span class="ic" aria-hidden="true">📆</span>Calendar</button>
+ <button role="tab" id="t-week" data-tab="week"><span class="ic" aria-hidden="true">📆</span>Week</button>
  <button role="tab" id="t-groc" data-tab="groc"><span class="ic" aria-hidden="true">🛒</span>Groceries</button>
- <button role="tab" id="t-fridge" data-tab="fridge"><span class="ic" aria-hidden="true">🧊</span>Fridge</button>
+ <button role="tab" id="t-fridge" data-tab="fridge"><span class="ic" aria-hidden="true">🏠</span>At home</button>
  <button role="tab" id="t-meals" data-tab="meals"><span class="ic" aria-hidden="true">📖</span>Meals</button>
  <button role="tab" id="t-add" data-tab="add"><span class="ic" aria-hidden="true">➕</span>Add</button>
 </nav>
@@ -591,7 +590,7 @@ let S={fav:[],off:[],made:{},mine:[],week:null,tab:"week",f:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=Object.assign(S,s)}catch(e){}
 S.notes=S.notes||{};S.who=S.who||"";
 const PANTRY0=["salt","pepper","black pepper","olive oil","oil","butter","garlic","flour","sugar","brown sugar","garlic powder","cumin","chili powder","paprika","oregano","italian seasoning","soy sauce","water"];
-S.x=Object.assign({log:{},groc:[],rate:{},vote:null,pantry:PANTRY0.slice(),avoid:{diet:[],ing:[]},photos:{}},S.x||{});
+S.x=Object.assign({log:{},groc:[],rate:{},vote:null,home:[],pantry:PANTRY0.slice(),avoid:{diet:[],ing:[]},photos:{}},S.x||{});
 S.f=Object.assign({time:"any",pro:"any",kind:"any",cui:"any"},S.f);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof syncPush==="function")syncPush()}
 
@@ -681,8 +680,8 @@ function drawPick(){
 function toggle(k,n){const a=S[k],i=a.indexOf(n);i<0?a.push(n):a.splice(i,1);save();drawList()}
 
 /* tabs */
-var READY=false;const TABS=["home","week","cal","groc","fridge","meals","add"];
-function tab(t,keep){const ch=S.tab!==t;S.tab=t;save();for(const x of TABS){$("p-"+x).hidden=x!==t;$("t-"+x).setAttribute("aria-selected",x===t)}document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;if(ch&&!keep)scrollTo(0,0);if(READY&&t==="cal")drawCal();if(READY&&t==="groc")drawGroc()}
+var READY=false;const TABS=["home","week","groc","fridge","meals","add"];
+function tab(t,keep){const ch=S.tab!==t;S.tab=t;save();for(const x of TABS){$("p-"+x).hidden=x!==t;$("t-"+x).setAttribute("aria-selected",x===t)}document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;if(ch&&!keep)scrollTo(0,0);if(READY&&t==="week")drawCal();if(READY&&t==="fridge")fridge();if(READY&&t==="groc")drawGroc()}
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)tab(b.dataset.tab)};
 tab("home");
 
@@ -715,20 +714,33 @@ $("weekGrid").onclick=e=>{const b=e.target.closest("button");if(!b)return;
 $("toGroc").onclick=()=>{addWeekToGroc();tab("groc")};
 
 /* fridge */
+const homeWord=t=>ingName(t).replace(/s$/,"");
+function homeHave(){return [...new Set(S.x.home.concat(S.x.pantry).map(x=>String(x).toLowerCase().trim().replace(/s$/,"")).filter(x=>x.length>1))]}
 function fridge(){
- const have=$("fridgeIn").value.toLowerCase().split(/[,\n]+/).map(s=>s.trim().replace(/s$/,"")).filter(s=>s.length>1);
- const out=$("fridgeRes");
- if(!have.length){out.innerHTML=`<p class="empty">Type a few things first, like chicken, rice, cheese.</p>`;return}
- const has=ing=>{const g=ing.toLowerCase();return S.x.pantry.includes(g)||have.some(h=>g.includes(h)||h.includes(g.replace(/s$/,"")))};
- const res=all().filter(m=>!S.off.includes(m.n)&&m.i.length).map(m=>{const got=m.i.filter(has);return{m,got,miss:m.i.filter(x=>!has(x))}})
-  .filter(r=>r.got.length).sort((a,b)=>b.got.length/b.m.i.length-a.got.length/a.m.i.length||b.got.length-a.got.length).slice(0,6);
- if(!res.length){out.innerHTML=`<p class="empty">None of the meals use those. Try other words, like "ground beef" or "pasta".</p>`;return}
- out.innerHTML=res.map(r=>`<div class="ri"><div class="nm">${esc(r.m.n)}</div><div class="bar"><i style="width:${Math.round(r.got.length/r.m.i.length*100)}%"></i></div>
+ const out=$("fridgeRes");if(!out)return;
+ $("homeChips").innerHTML=S.x.home.map((h,i)=>`<button class="chip" data-hi="${i}" aria-label="Remove ${esc(h)}">${esc(h)} ✕</button>`).join("");
+ $("homeInfo").innerHTML=(S.x.home.length?`${S.x.home.length} thing${S.x.home.length===1?"":"s"} at home, plus ${S.x.pantry.length} staple${S.x.pantry.length===1?"":"s"} you always have. `:`Nothing added yet. Add what's in the fridge, freezer and cupboards. `)+`Things you check off on the grocery list get added here.${S.x.home.length?' <button class="lb" id="hClear">Clear the list</button>':""}`;
+ const have=homeHave();
+ if(!S.x.home.length){out.innerHTML="";return}
+ const has=ing=>{const g=ing.toLowerCase().replace(/s$/,"");return have.some(h=>g===h||g.includes(h)||h.includes(g))};
+ const res=all().filter(m=>!S.off.includes(m.n)&&m.i.length&&dietOK(m)).map(m=>{const got=m.i.filter(has);return{m,got,miss:m.i.filter(x=>!has(x))}})
+  .filter(r=>r.got.length&&r.got.some(x=>!S.x.pantry.includes(x.toLowerCase()))).sort((a,b)=>a.miss.length-b.miss.length||b.got.length-a.got.length);
+ const ready=res.filter(r=>!r.miss.length).slice(0,8),close=res.filter(r=>r.miss.length&&r.miss.length<=2).slice(0,8);
+ const card=r=>`<div class="ri"><div class="nm">${esc(r.m.n)}</div><div class="bar"><i style="width:${Math.round(r.got.length/r.m.i.length*100)}%"></i></div>
   <div class="small">You have ${r.got.length} of ${r.m.i.length}. ${r.miss.length?"Still need: "+esc(r.miss.join(", ")):"You've got everything!"}</div>
-  <div class="row" style="margin-top:8px"><button class="btn sm" data-pk="${esc(r.m.n)}">See the recipe</button></div></div>`).join("");
+  <div class="row" style="margin-top:8px"><button class="btn sm" data-pk="${esc(r.m.n)}">See the recipe</button>${r.miss.length?`<button class="btn sm" data-gm="${esc(r.m.n)}">Add what's missing to groceries</button>`:""}</div></div>`;
+ out.innerHTML=(ready.length?`<h3 style="margin-top:22px">You can make these right now</h3>${ready.map(card).join("")}`:"")+(close.length?`<h3 style="margin-top:22px">Just 1 or 2 things missing</h3>${close.map(card).join("")}`:"")
+  +(!ready.length&&!close.length?`<p class="empty">Nothing is close yet. Add a few more things, like the meat and veggies you have.</p>`:"");
 }
-$("fridgeBtn").onclick=fridge;
-$("fridgeRes").onclick=e=>{const b=e.target.closest("[data-pk]");if(b)show(byName(b.dataset.pk))};
+function addHome(v){let n=0;for(const t of String(v).split(/[,\n]+/)){const x=t.trim().toLowerCase();if(x&&x.length<50&&!S.x.home.some(h=>h.toLowerCase()===x)){S.x.home.push(x);n++}}return n}
+$("hAddBtn").onclick=()=>{const v=$("hAdd").value;if(!v.trim()){$("hAdd").focus();return}addHome(v);$("hAdd").value="";save();fridge()};
+$("hAdd").onkeydown=e=>{if(e.key==="Enter"){e.preventDefault();$("hAddBtn").click()}};
+$("p-fridge").addEventListener("click",e=>{const b=e.target.closest("[data-hi],#hClear,[data-gm]");if(!b)return;
+ if(b.id==="hClear"){undoable("Cleared the At home list");S.x.home=[];save();fridge();return}
+ if(b.dataset.gm){const m=byName(b.dataset.gm);if(!m)return;const have=homeHave();let n=0;for(const i of m.i){const g=i.toLowerCase().replace(/s$/,"");if(have.some(h=>g===h||g.includes(h)||h.includes(g)))continue;if(addGroc(i,true))n++}save();drawGroc();toast(n?"Added "+n+" item"+(n>1?"s":"")+" to groceries":"Already on the list");return}
+ S.x.home.splice(+b.dataset.hi,1);save();fridge()});
+$("toHome").onclick=()=>tab("fridge");
+$("fridgeRes").addEventListener("click",e=>{const b=e.target.closest("[data-pk]");if(b)show(byName(b.dataset.pk))});
 
 /* list */
 let limit=30;
@@ -869,6 +881,7 @@ $("upPhoto").onchange=async e=>{const files=[...e.target.files].slice(0,4);e.tar
 
 /* patch notes */
 const NEWS=[
+ {v:9,d:"Dec 20, 2026",t:"Week + calendar, and At home",items:["The week plan and the dinner calendar are now on one Week tab, with the week on top","The Fridge tab is now At home: keep a list of everything in your fridge, freezer and cupboards, and the app shows what you can make right now and what's only 1 or 2 things away","Things you check off on the grocery list go on your At home list by themselves","Add what's missing for a meal to the grocery list in one tap"]},
  {v:8,d:"Dec 20, 2026",t:"Upload recipes and tabs",items:["Upload your own recipes: take a photo of a recipe card or cookbook page, pick a recipe file, or paste the text, and the app fills it in","Your own recipes now keep their amounts, scale with the servings buttons, and can link back to where they came from","The whole app is now tabs, so each part has its own screen instead of one long page","This What's new page with notes for every update"]},
  {v:7,d:"Dec 20, 2026",t:"Calendar and 15 new features",items:["Dinner calendar: see what you made and ate, and add any day by hand","Grocery list the whole family shares, sorted by store section, with pantry staples","Star ratings, a servings changer, and tap-to-start timers in the steps","Cook mode with big steps that keeps the screen on","Family vote for tonight's dinner","Diet filters and foods to avoid, plus a quick weeknight plan","Meal photos, edit your own meals, undo, move days in the week, copy a recipe, and monthly stats"]},
  {v:6,d:"Dec 20, 2026",t:"Accounts",items:["Sign in with just your name and a 4-digit code","Your name shows on everything you share with family"]},
@@ -889,8 +902,8 @@ drawNewsDot();
 let sample=null;
 window.claude?.use?.("sample").then(s=>{if(s){sample=s;$("askBtn").hidden=false}}).catch(()=>{});
 $("askBtn").onclick=async()=>{
- const have=$("fridgeIn").value.trim(),out=$("askRes");
- if(!have){out.innerHTML=`<p class="empty">Type what's in the fridge first.</p>`;return}
+ const have=S.x.home.join(", "),out=$("askRes");
+ if(!have){out.innerHTML=`<p class="empty">Add what you have at home first.</p>`;return}
  const b=$("askBtn");b.disabled=true;b.textContent="Thinking…";out.innerHTML="";
  try{
   const ideas=await sample.json(`A home cook has these ingredients: ${have}. Suggest 3 simple, family-friendly dinners they could make tonight, mostly from those plus common pantry staples. Reply with only JSON: an array of objects {"name":string,"minutes":number,"needs":string (anything extra to buy, or "nothing"),"steps":[4 to 6 short steps with amounts, serving 4]}.`);
@@ -1040,7 +1053,7 @@ function drawGroc(){if(!$("grocList"))return;const G=S.x.groc;if(!G.length){$("g
  const by={};G.forEach((g,i)=>{const sc=secOf(g.t);(by[sc]=by[sc]||[]).push([g,i])});const order=SECS.map(x=>x[0]).concat(["Other"]);
  $("grocList").innerHTML=order.filter(sc=>by[sc]).map(sc=>`<div class="gsec"><h4>${sc}</h4>${by[sc].sort((a,b)=>a[0].d-b[0].d).map(([g,i])=>`<div class="gi${g.d?" done":""}"><label><input type="checkbox" data-gi="${i}"${g.d?" checked":""}><span>${esc(g.t)}${g.by&&g.by!==S.who?` <small>· ${esc(g.by)}</small>`:""}</span></label><button class="ib" data-gx="${i}" aria-label="Remove ${esc(g.t)}">✕</button></div>`).join("")}</div>`).join("")}
  $("pantryChips").innerHTML=S.x.pantry.map((p,i)=>`<button class="chip" data-pi="${i}" aria-label="Remove ${esc(p)}">${esc(p)} ✕</button>`).join("")}
-$("grocList").onchange=e=>{const c=e.target.closest("[data-gi]");if(c){S.x.groc[+c.dataset.gi].d=c.checked;save();drawGroc()}};
+$("grocList").onchange=e=>{const c=e.target.closest("[data-gi]");if(c){const g=S.x.groc[+c.dataset.gi];g.d=c.checked;if(c.checked)addHome(ingName(g.t));save();drawGroc()}};
 $("grocList").onclick=e=>{const b=e.target.closest("[data-gx]");if(b){undoable("Removed");S.x.groc.splice(+b.dataset.gx,1);save();drawGroc()}};
 $("gAddBtn").onclick=()=>{if(addGroc($("gAdd").value)){$("gAdd").value=""}else $("gAdd").focus()};
 $("gAdd").onkeydown=e=>{if(e.key==="Enter")$("gAddBtn").click()};
@@ -1085,7 +1098,7 @@ const cleanName=n=>String(n||"").trim().replace(/\s+/g," ").slice(0,30);
 async function db(path,method="GET",body){const r=await fetch(FB+"/"+path+".json",{method,headers:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 const famPath=()=>"families/"+encodeURIComponent(S.fam);
 const req=(method,body)=>db(famPath(),method,body);
-const XK=["log","groc","rate","vote","pantry","avoid","photos"];
+const XK=["log","groc","rate","vote","pantry","avoid","photos","home"];
 const shared=()=>Object.assign(Object.fromEntries(XK.filter(k=>k!=="photos").map(k=>["x_"+k,JSON.stringify(S.x[k])])),{x_photos:JSON.stringify(S.x.photos)},{week:S.week?{start:S.week.start,meals:S.week.meals.map(x=>x||"")}:null,tonight:S.tonight||null,notes:Object.entries(S.notes).sort(),fav:S.fav.slice().sort(),mine:S.mine.map(m=>({n:m.n,t:m.t,p:m.p,c:m.c||"",k:m.k||"family",i:m.i||[],h:m.h||"",s:m.s||[],l:m.l||[],u:m.u||"",y:m.y||4}))});
 function norm(r){r=r||{};const w=r.week&&r.week.start?{start:String(r.week.start),meals:Array.from({length:7},(_,i)=>(r.week.meals||[])[i]||null)}:null;
  const arr=x=>Array.isArray(x)?x.filter(v=>v!=null):x&&typeof x==="object"?Object.values(x):[];
@@ -1101,7 +1114,7 @@ function apply(r){r=norm(r);SY.applying=true;
  S.week=r.week;S.tonight=r.tonight;S.notes=Object.fromEntries(r.notes);S.fav=r.fav;for(const k of XK)if(r.X[k]!==undefined)S.x[k]=r.X[k];
  S.mine=r.mine.map(m=>{m.s=m.s.length?m.s:undefined;if(!m.l.length)delete m.l;if(!m.u)delete m.u;if(m.y===4)delete m.y;return m});
  save();SY.applying=false;SY.last=JSON.stringify(shared());
- drawWeek();drawList();drawTonight();drawVote();drawCal();drawGroc();drawDiet();if(cur&&!byName(cur.n))spin();else if(!document.activeElement||document.activeElement.id!=="noteIn")drawPick();}
+ drawWeek();drawList();drawTonight();drawVote();drawCal();drawGroc();drawDiet();fridge();if(cur&&!byName(cur.n))spin();else if(!document.activeElement||document.activeElement.id!=="noteIn")drawPick();}
 function setOk(ok){SY.ok=ok;drawSync()}
 function syncPush(){if(!SY||!SY.on||SY.applying)return;clearTimeout(SY.timer);SY.timer=setTimeout(async()=>{
  const now=shared(),last=SY.last?JSON.parse(SY.last):{},patch={};
