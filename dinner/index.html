@@ -110,6 +110,10 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:800;min-height:44px;d
 .notes{margin-top:22px;padding-top:18px;border-top:1.5px solid var(--line)}.notes h3{font-size:20px;margin-bottom:8px}.notes textarea{min-height:64px;resize:vertical}
 .gift{margin-top:-72px;margin-bottom:16px;position:relative;border:3px solid var(--mus)}.gift+.pick{margin-top:0}
 .share{margin-top:20px}
+.tonight{margin-top:16px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;background:#ffffff1f;border-radius:14px;padding:10px 14px;color:#fff}
+.tonight b{font-family:Fredoka,sans-serif;font-size:19px}.tonight .lb{color:#ffe08a}
+.sync .code{font:700 20px Fredoka,sans-serif;letter-spacing:.02em;background:var(--soft);border-radius:10px;padding:6px 12px;display:inline-block;margin:6px 0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:#8bd17c;margin-right:6px}.dot.off{background:#f0b44b}
 .lb{all:unset;cursor:pointer;color:var(--link);font-weight:800;text-decoration:underline}.lb:focus-visible{outline:3px solid var(--mus)}
 .gw{list-style:none;padding:0;margin:8px 0 14px;display:grid;gap:4px}.gw li{display:grid;grid-template-columns:6em minmax(0,1fr);gap:8px;line-height:1.35}.gw b{color:var(--link)}
 .toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .25s;max-width:calc(100% - 32px);text-align:center;z-index:9}
@@ -140,13 +144,14 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:800;min-height:44px;d
 <path d="M350 244c16-18 16-34 0-50s-16-32 0-48" fill="none" stroke="#fffaf0" stroke-width="13" stroke-linecap="round" opacity=".55"/>
 </svg>
 <h1>What's for dinner?</h1></div>
-  <p>Choose what sounds good, then let the app pick.</p>
+  <p id="sub">Choose what sounds good, then let the app pick.</p>
   <div class="filters">
    <div><label for="fTime">Time</label><select id="fTime"></select></div>
    <div><label for="fPro">Main ingredient</label><select id="fPro"></select></div>
    <div><label for="fCui">Food from</label><select id="fCui"></select></div>
    <div><label for="fKind">Mood</label><select id="fKind"></select></div>
   </div>
+  <div class="tonight" id="tonight" hidden></div>
  </div>
 </header>
 
@@ -165,6 +170,7 @@ details{margin-top:18px}summary{cursor:pointer;font-weight:800;min-height:44px;d
   <p class="lead">Seven dinners, a different main ingredient each night and quicker meals on weeknights. Tap a meal to see the recipe.</p>
   <div class="row"><button class="btn main" id="planBtn" style="flex:none">Plan a new week</button><button class="btn" id="sendWeek">Send this plan to family</button></div>
   <div class="week" id="weekGrid"></div>
+  <div class="box sync" id="syncBox" hidden></div>
   <div class="box" id="shop" hidden>
    <h3>Shopping list</h3>
    <ul id="shopList"></ul>
@@ -444,7 +450,7 @@ let S={fav:[],off:[],made:{},mine:[],week:null,tab:"week",f:{}};
 try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S=Object.assign(S,s)}catch(e){}
 S.notes=S.notes||{};S.who=S.who||"";
 S.f=Object.assign({time:"any",pro:"any",kind:"any",cui:"any"},S.f);
-const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof syncPush==="function")syncPush()}
 
 const all=()=>MEALS.concat(S.mine);
 const byName=n=>all().find(m=>m.n===n);
@@ -503,7 +509,7 @@ function drawPick(){
  $("again").onclick=spin;
  let nt;$("noteIn").oninput=e=>{const v=e.target.value.trim();clearTimeout(nt);nt=setTimeout(()=>{if(v)S.notes[m.n]=v;else delete S.notes[m.n];save();drawList();$("noteSaved").textContent="Saved"},500)};
  el.querySelector(".steps")?.addEventListener("click",e=>{const li=e.target.closest("li");if(li)li.classList.toggle("done")});
- $("make").onclick=()=>{S.made[m.n]=today();save();drawPick();drawList();toast("Enjoy! It'll come up less for the next week.")};
+ $("make").onclick=()=>{S.made[m.n]=today();S.tonight={n:m.n,by:S.who||"",d:today()};save();drawTonight();drawPick();drawList();toast("Enjoy! It'll come up less for the next week.")};
  $("fav").onclick=()=>{toggle("fav",m.n);drawPick()};
  $("sendT").onclick=()=>send({tonight:m.n,mine:packMine([m.n])},"picked "+m.n+" for dinner tonight.","Tonight's dinner");
 }
@@ -658,6 +664,64 @@ function checkGift(h0){
  return true;
 }
 const _dl=drawList;drawList=function(){_dl();shareInfo()};
+
+/* tonight banner */
+function drawTonight(){const t=S.tonight,el=$("tonight");
+ if(!t||t.d!==today()||!byName(t.n)){el.hidden=true;return}
+ el.hidden=false;el.innerHTML=`<span>Tonight${t.by?` (picked by ${esc(t.by)})`:""}:</span> <b>${esc(t.n)}</b> <button class="lb" id="tSee">See the recipe</button>`;
+ $("tSee").onclick=()=>show(byName(t.n))}
+
+/* live family sync (Firebase Realtime Database over REST + server-sent events) */
+const FB=(()=>{try{return localStorage.getItem("dinnerFB")}catch(e){return null}})()||"https://dinner-app-ab353-default-rtdb.firebaseio.com";
+var SY={on:false,last:null,es:null,timer:null,applying:false,ok:true};
+const canSync=()=>/^https?:\/\/[^/]+$/.test(FB)&&!FB.includes("__")&&(location.hostname==="brcardos.github.io"||location.hostname==="localhost");
+const docUrl=()=>FB+"/families/"+encodeURIComponent(S.fam)+".json";
+const shared=()=>({week:S.week?{start:S.week.start,meals:S.week.meals.map(x=>x||"")}:null,tonight:S.tonight||null,notes:Object.entries(S.notes).sort(),fav:S.fav.slice().sort(),mine:S.mine.map(m=>({n:m.n,t:m.t,p:m.p,c:m.c||"",k:m.k||"family",i:m.i||[],h:m.h||"",s:m.s||[]}))});
+function norm(r){r=r||{};const w=r.week&&r.week.start?{start:String(r.week.start),meals:Array.from({length:7},(_,i)=>(r.week.meals||[])[i]||null)}:null;
+ const arr=x=>Array.isArray(x)?x.filter(v=>v!=null):x&&typeof x==="object"?Object.values(x):[];
+ return{week:w,tonight:r.tonight&&r.tonight.n?{n:String(r.tonight.n),by:String(r.tonight.by||""),d:String(r.tonight.d||"")}:null,
+  notes:arr(r.notes).filter(x=>Array.isArray(x)&&x.length===2).map(([a,b])=>[String(a),String(b)]),fav:arr(r.fav).map(String),
+  mine:arr(r.mine).filter(m=>m&&m.n).map(m=>({n:String(m.n),t:+m.t||30,p:String(m.p||"Other"),c:String(m.c||""),k:String(m.k||"family"),i:arr(m.i).map(String),h:String(m.h||""),s:arr(m.s).map(String)}))}}
+function apply(r){r=norm(r);SY.applying=true;
+ S.week=r.week;S.tonight=r.tonight;S.notes=Object.fromEntries(r.notes);S.fav=r.fav;
+ S.mine=r.mine.map(m=>Object.assign(m,{s:m.s.length?m.s:undefined}));
+ save();SY.applying=false;SY.last=JSON.stringify(shared());
+ drawWeek();drawList();drawTonight();if(cur&&!byName(cur.n))spin();else drawPick();}
+async function req(method,body){const r=await fetch(docUrl(),{method,headers:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
+function setOk(ok){SY.ok=ok;drawSync()}
+function syncPush(){if(!SY||!SY.on||SY.applying)return;clearTimeout(SY.timer);SY.timer=setTimeout(async()=>{
+ const now=shared(),last=SY.last?JSON.parse(SY.last):{},patch={};
+ for(const k of Object.keys(now))if(JSON.stringify(now[k])!==JSON.stringify(last[k]))patch[k]=now[k];
+ if(!Object.keys(patch).length)return;patch.at=Date.now();
+ try{await req("PATCH",patch);SY.last=JSON.stringify(now);setOk(true)}catch(e){setOk(false)}},400)}
+function listen(){try{SY.es&&SY.es.close()}catch(e){}
+ if(!window.EventSource)return;const es=new EventSource(docUrl());SY.es=es;let t;
+ const pull=()=>{clearTimeout(t);t=setTimeout(async()=>{try{const r=await req("GET");if(!SY.applying)apply(r);setOk(true)}catch(e){setOk(false)}},150)};
+ es.addEventListener("put",pull);es.addEventListener("patch",pull);es.onerror=()=>setOk(false);es.onopen=()=>setOk(true)}
+async function join(code){
+ code=String(code||"").trim().toLowerCase().replace(/\s+/g,"-");
+ if(code.length<10)return toast("Family codes are at least 10 letters, like taco-maple-4821");
+ S.fam=code;SY.last=null;
+ try{const r=await req("GET");const loc=norm(shared());let m;
+  if(!r){m=loc}else{const rem=norm(r),notes=Object.fromEntries(loc.notes.concat(rem.notes)),names=new Set(rem.mine.map(x=>x.n));
+   m={week:rem.week||loc.week,tonight:rem.tonight||loc.tonight,notes:Object.entries(notes).sort(),fav:[...new Set(rem.fav.concat(loc.fav))].sort(),mine:rem.mine.concat(loc.mine.filter(x=>!names.has(x.n)))}}
+  await req("PUT",Object.assign({},m,{week:m.week?{start:m.week.start,meals:m.week.meals.map(x=>x||"")}:null,at:Date.now()}));
+  SY.on=true;apply(m);listen();setOk(true);toast("Synced with your family")}
+ catch(e){delete S.fam;SY.on=false;save();drawSync();toast("Couldn't reach the family sync. Check your internet and the code.")}}
+function leave(){try{SY.es&&SY.es.close()}catch(e){}SY.on=false;delete S.fam;save();drawSync();toast("Stopped syncing. Your plan stays on this phone.")}
+const WORDS=["taco","maple","basil","pepper","noodle","mango","olive","garlic","lemon","pesto","salsa","cocoa","biscuit","ginger","honey","curry","pickle","waffle"];
+const newCode=()=>{const r=n=>WORDS[Math.floor(Math.random()*WORDS.length)];let a=r(),b=r();while(b===a)b=r();return a+"-"+b+"-"+String(1000+Math.floor(Math.random()*9000))};
+function drawSync(){const el=$("syncBox");if(!canSync()){el.hidden=true;return}el.hidden=false;
+ $("sub").textContent=SY.on?"Synced with your family. Changes show up on every phone.":"Choose what sounds good, then let the app pick.";
+ if(SY.on){el.innerHTML=`<h3><span class="dot${SY.ok?"":" off"}"></span>${SY.ok?"Synced with your family":"Waiting for internet…"}</h3><p class="small" style="margin:6px 0 4px">This week's plan, tonight's dinner, notes, favorites and your own meals stay the same on every phone with this code.</p><div class="code">${esc(S.fam)}</div><div class="row" style="margin-top:8px"><button class="btn sm" id="sCopy">Copy code</button><button class="btn sm" id="sLeave">Stop syncing</button></div>`;
+  $("sCopy").onclick=async()=>{try{await navigator.clipboard.writeText(S.fam);toast("Code copied")}catch(e){toast("The code is "+S.fam)}};
+  $("sLeave").onclick=leave}
+ else{el.innerHTML=`<h3>Keep the family in sync</h3><p class="small" style="margin:6px 0 10px">Make a family code, then type the same code on everyone's phone. The week plan and tonight's dinner will match everywhere.</p><div class="row"><input id="sCode" placeholder="Family code, like taco-maple-4821" style="flex:1 1 220px" autocapitalize="none" autocomplete="off" spellcheck="false"><button class="btn main" id="sJoin" style="flex:0 1 auto">Join</button></div><div class="row" style="margin-top:10px"><button class="btn sm" id="sNew">Make a new family code</button></div>`;
+  $("sJoin").onclick=()=>join($("sCode").value);
+  $("sNew").onclick=()=>{$("sCode").value=newCode();toast("Here's your code. Tap Join, then type the same code on the other phones.")}}}
+if(canSync()&&S.fam){SY.on=true;SY.last=null;(async()=>{try{const r=await req("GET");if(r)apply(r);else{SY.last="{}";syncPush()}setOk(true)}catch(e){setOk(false)}listen()})()}
+addEventListener("online",()=>{if(SY.on){SY.last=SY.last;syncPush();listen()}});
+drawSync();drawTonight();
 checkGift();addEventListener("hashchange",checkGift);
 $("pasteBtn").onclick=()=>{const v=$("pasteIn").value,i=v.indexOf("#share=");if(i<0||checkGift(v.slice(i).trim().split(/\s/)[0])===false)return toast("That doesn't look like a shared Dinner link");$("pasteIn").value="";scrollTo({top:0,behavior:"smooth"})};
 spin();drawWeek();drawList();
