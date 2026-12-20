@@ -324,6 +324,7 @@ body:not(.t-home) main>.panel{padding-top:22px}
      <button class="btn sm" id="upPasteBtn" type="button">Paste the text</button>
     </div>
     <div id="upPasteBox" hidden><textarea id="upText" rows="6" style="margin-top:10px" placeholder="Paste a whole recipe here: the name, the ingredients and the steps"></textarea><div class="row"><button class="btn ok sm" id="upGo" type="button">Fill it in</button></div></div>
+    <p class="small" style="margin:8px 0 0">Tip for iPhone: Live Text is often the most accurate. Open the photo in Photos, press and hold on the words, tap Select All, then Copy, and use Paste the text.</p>
     <p class="small" id="upMsg" aria-live="polite"></p>
    </div>
    <h3 style="margin:18px 0 0">Or type it in</h3>
@@ -802,31 +803,45 @@ const looksIng=l=>l.length<70&&(new RegExp("^"+QTY+"\\s*(?:"+UNITS+")?\\b","i").
 const stripNum=l=>l.replace(/^(?:step\s*)?\d{1,2}\s*[.):-]\s*/i,"").replace(/^[-*•▢□☐]\s*/,"").trim();
 function minutesFrom(t){const iso=/^P(?:T)?(?:(\d+)H)?(?:(\d+)M)?/i.exec(t);if(iso&&(iso[1]||iso[2]))return(+iso[1]||0)*60+(+iso[2]||0);
  const h=/(\d+(?:\.\d+)?)\s*(?:h|hrs?|hours?)\b/i.exec(t),m=/(\d+)\s*(?:m|mins?|minutes?)\b/i.exec(t);return h||m?Math.round((h?+h[1]*60:0)+(m?+m[1]:0)):0}
+function cleanLine(l){return l.replace(/^[^A-Za-z0-9(¼½¾⅓⅔⅛]+/,"").replace(/^[A-Z](?=\s+[\d¼½¾⅓⅔⅛])\s+/,"").replace(/\bThsp\b/g,"Tbsp").replace(/\b(tsp|Tbsp|tbsp|oz|lb|lbs|in)\.(?=[A-Za-z])/g,"$1. ").replace(/^(\d{1,2})\s*[.,]\s*1n\b/,"$1. In").replace(/\b0z\b/g,"oz").replace(/\s+/g," ").trim()}
+const junk=l=>{const a=(l.match(/[A-Za-z]/g)||[]).length,tk=l.split(" "),sm=tk.filter(t=>t.replace(/[^A-Za-z]/g,"").length<=2).length;return l.length<6||tk.length>1&&sm*2>=tk.length||l.length<24&&!/[a-z]{3}/.test(l)||a<l.length*0.55||/\b\d+\s*(?:mg|g)\s+(?:sod|chol|carb|fat|fiber|sugars|pro)|\bcal\.|calories\b/i.test(l)};
 function parseRecipe(text){
- const L=String(text).replace(/\r/g,"").split("\n").map(x=>x.replace(/\s+/g," ").trim()).filter(Boolean);
+ const L=String(text).replace(/\r/g,"").split("\n").map(cleanLine).filter(Boolean);
  const r={n:"",t:0,serves:0,l:[],s:[],u:""};if(!L.length)return r;
  const timeLine=l=>/\b(?:prep|cook|total|ready in|time)\b/i.test(l)&&minutesFrom(l)>0&&l.length<60;
  const meta=l=>timeLine(l)||/^(?:serves|servings|yield|makes)\b/i.test(l)||/^https?:\/\//.test(l);
- let tot=0,prep=0;for(const l of L){if(!timeLine(l))continue;const m=minutesFrom(l);if(/total|ready in/i.test(l))tot=m;else prep+=m}
+ let tot=0,prep=0;for(const l of L){if(!timeLine(l))continue;if(/total|ready in/i.test(l)){tot=minutesFrom(l);continue}
+  const parts=l.split(/[•·»|]|(?=\bcook\b)/i);for(const p of parts)prep+=minutesFrom(p)}
  r.t=tot||prep;
  const sv=L.map(l=>/\b(?:serves|servings|yield|makes)\D{0,12}(\d{1,2})/i.exec(l)).find(Boolean);if(sv)r.serves=+sv[1];
  const url=L.map(l=>/https:\/\/\S+/.exec(l)).find(Boolean);if(url)r.u=url[0];
  const iI=L.findIndex(isIngHead),iS=L.findIndex(isStepHead);
- r.n=(L.find((l,j)=>(iI<0||j<iI)&&!isIngHead(l)&&!isStepHead(l)&&!meta(l)&&!looksIng(l)&&l.length<80)||"").replace(/^recipe:?\s*/i,"");
+ const caps=L.slice(0,12).find(l=>!meta(l)&&!looksIng(l)&&/[A-Z]{3,}.*[A-Z]{3,}/.test(l)&&(l.match(/[A-Z]/g)||[]).length>(l.match(/[a-z]/g)||[]).length*2&&l.length<80);
+ r.n=(caps||L.find((l,j)=>(iI<0||j<iI)&&!isIngHead(l)&&!isStepHead(l)&&!meta(l)&&!looksIng(l)&&!junk(l)&&l.length<80)||"").replace(/^recipe:?\s*/i,"").replace(/[^A-Za-z)!']+$/,"");
+ if(r.n&&r.n===r.n.toUpperCase())r.n=r.n.toLowerCase().replace(/(^|[\s-])([a-z])/g,(a,b,c)=>b+c.toUpperCase());
  let ing=[],st=[];
+ const numStep=l=>/^(?:step\s*)?\d{1,2}\s*[.):]\s*[A-Z]/i.test(l)&&!looksIngStrict(l);
  if(iI>=0||iS>=0){
   const end=j=>{const nx=[iI,iS].filter(x=>x>j).sort((a,b)=>a-b)[0];return nx===undefined?L.length:nx};
   if(iI>=0)ing=L.slice(iI+1,end(iI)).filter(l=>!meta(l));
   if(iS>=0)st=L.slice(iS+1,end(iS)).filter(l=>!meta(l)&&!/^(?:notes?|tips?|nutrition)\b/i.test(l));
   if(iI<0)ing=L.slice(0,iS).filter(l=>looksIng(l));
   if(iS<0){st=ing.filter(l=>!looksIng(l)&&l.length>30);ing=ing.filter(l=>!st.includes(l))}
- }else{for(const l of L){if(l===r.n||meta(l))continue;if(looksIng(l))ing.push(l);else if(l.length>20)st.push(l)}}
+ }else{
+  const f=L.findIndex(numStep);
+  for(const [j,l] of L.entries()){if(l===r.n||meta(l))continue;
+   if(f>=0&&j>=f){if(!junk(l))st.push(l);continue}
+   if(looksIng(l)){ing.push(l);continue}
+   const prev=ing[ing.length-1];
+   if(prev&&!junk(l)&&l.length<28&&(/^[a-z(]/.test(l)||/^[^(]*\)/.test(l)&&(prev.match(/\(/g)||[]).length>(prev.match(/\)/g)||[]).length)&&!/[A-Z]{4,}/.test(l))ing[ing.length-1]=prev+(/^[a-z]{1,3}$/.test(l)&&/[a-z]$/.test(prev)?"":" ")+l;
+   else if(f<0&&l.length>20&&!junk(l))st.push(l)}}
  const nt=st.findIndex(l=>/^(?:notes?|tips?|nutrition(?: facts)?)\s*:?$/i.test(l));if(nt>=0)st=st.slice(0,nt);
- r.l=ing.map(stripNum).filter(l=>l.length>1);
- const numbered=st.some(l=>/^(?:step\s*)?\d{1,2}\s*[.):-]/i.test(l)),out=[];
- for(const l of st){const isNew=numbered?/^(?:step\s*)?\d{1,2}\s*[.):-]|^[-*•]/i.test(l):!out.length||/[.!?)]$/.test(out[out.length-1]);
+ r.l=ing.map(stripNum).filter(l=>l.length>1&&!/^[A-Z\s&]+$/.test(l));
+ const numbered=st.some(numStep),out=[];
+ for(const l of st){const isNew=numbered?numStep(l)||/^[-*•]/.test(l):!out.length||/[.!?)]$/.test(out[out.length-1]);
   if(isNew||!out.length)out.push(stripNum(l));else out[out.length-1]+=" "+l}
  r.s=out.filter(x=>x.length>2);return r}
+const looksIngStrict=l=>new RegExp("^"+QTY+"\\s*(?:"+UNITS+")\\b","i").test(l);
 function recipeFromLd(doc){
  const strip=h=>{const d=document.createElement("div");d.innerHTML=String(h||"");return d.textContent.replace(/\s+/g," ").trim()};
  const find=o=>{if(!o||typeof o!=="object")return null;if(Array.isArray(o)){for(const x of o){const f=find(x);if(f)return f}return null}
@@ -838,7 +853,7 @@ function recipeFromLd(doc){
   return{n:strip(o.name),t:minutesFrom(String(o.totalTime||""))||minutesFrom(String(o.cookTime||""))+minutesFrom(String(o.prepTime||"")),serves:parseInt(y)||0,l:(o.recipeIngredient||[]).map(strip).filter(Boolean),s:steps.filter(Boolean),u:/^https:\/\//.test(o.url||"")?o.url:""}}
  return null}
 function guessPro(names){const t=names.join(" ");
- const tests=[["Seafood",/shrimp|salmon|tuna|fish|cod|tilapia|crab|scallop|clam|mussel|prawn|lobster/],["Chicken",/chicken|turkey/],["Beef",/beef|steak|brisket|veal/],["Pork",/pork|bacon|ham\b|sausage|chorizo|prosciutto/]];
+ const tests=[["Seafood",/shrimp|salmon|tuna|fish|cod|tilapia|crab|scallop|clam|mussel|prawn|lobster/],["Chicken",/chick|turkey/],["Beef",/beef|steak|brisket|veal/],["Pork",/pork|bacon|ham\b|sausage|chorizo|prosciutto/]];
  for(const [p,re] of tests)if(re.test(t))return p;return names.length?"Meatless":"Other"}
 function fillForm(r,from){
  const msg=$("upMsg");msg.classList.remove("err");
@@ -868,19 +883,52 @@ $("upFile").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f
 let ocrP=null;
 function loadOcr(){if(ocrP)return ocrP;const base=new URL("../vendor/",location.href).href;
  ocrP=new Promise((ok,no)=>{if(window.Tesseract)return ok();const sc=document.createElement("script");sc.src=base+"tesseract.min.js";sc.onload=ok;sc.onerror=no;document.head.appendChild(sc)})
-  .then(()=>Tesseract.createWorker("eng",1,{workerPath:base+"worker.min.js",corePath:base+"core",langPath:base+"lang",workerBlobURL:false,logger:m=>{if(m.status==="recognizing text")$("upMsg").textContent="Reading the photo… "+Math.round(m.progress*100)+"%"}}))
+  .then(()=>Tesseract.createWorker("eng",1,{workerPath:base+"worker.min.js",corePath:base+"core",langPath:base+"lang",workerBlobURL:false,logger:()=>{}}))
   .catch(e=>{ocrP=null;throw e});return ocrP}
-function prepImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{const k=Math.min(1,2200/Math.max(im.width,im.height)),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const x=c.getContext("2d");x.filter="grayscale(1) contrast(1.25)";x.drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(u);ok(c)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("img"))};im.src=u})}
+function loadImg(file){return new Promise((ok,no)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>{ok(im);setTimeout(()=>URL.revokeObjectURL(u),1000)};im.onerror=()=>{URL.revokeObjectURL(u);no(new Error("img"))};im.src=u})}
+function prepImg(im,rot,max){const k=Math.min(1,max/Math.max(im.width,im.height)),w=Math.round(im.width*k),h=Math.round(im.height*k),side=rot%180!==0,c=document.createElement("canvas");c.width=side?h:w;c.height=side?w:h;
+ const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.translate(c.width/2,c.height/2);x.rotate(rot*Math.PI/180);x.drawImage(im,-w/2,-h/2,w,h);return binarize(c)}
+function binarize(c){const W=c.width,H=c.height,x=c.getContext("2d"),img=x.getImageData(0,0,W,H),d=img.data,g=new Uint8Array(W*H),I=new Uint32Array((W+1)*(H+1));
+ for(let i=0,j=0;i<g.length;i++,j+=4)g[i]=(d[j]*77+d[j+1]*150+d[j+2]*29)>>8;
+ for(let yy=0;yy<H;yy++){let row=0;for(let xx=0;xx<W;xx++){row+=g[yy*W+xx];I[(yy+1)*(W+1)+xx+1]=I[yy*(W+1)+xx+1]+row}}
+ const r=Math.max(8,Math.round(Math.max(W,H)/40)),T=0.15;
+ for(let yy=0;yy<H;yy++){const y0=Math.max(0,yy-r),y1=Math.min(H,yy+r+1);for(let xx=0;xx<W;xx++){const x0=Math.max(0,xx-r),x1=Math.min(W,xx+r+1),n=(x1-x0)*(y1-y0),sum=I[y1*(W+1)+x1]-I[y0*(W+1)+x1]-I[y1*(W+1)+x0]+I[y0*(W+1)+x0];
+  const v=g[yy*W+xx]*n<sum*(1-T)?0:255,j=(yy*W+xx)*4;d[j]=d[j+1]=d[j+2]=v;d[j+3]=255}}
+ x.putImageData(img,0,0);return c}
+const ocrScore=d=>{const words=(d.text.match(/\b[A-Za-z]{3,}\b/g)||[]).length;return (d.confidence||0)*Math.sqrt(words)};
+async function ocrPhoto(w,file,msg){const im=await loadImg(file);let best=0,bs=-1;
+ for(const r of [0,90,270,180]){msg("Finding which way is up…");const d=(await w.recognize(prepImg(im,r,1000))).data;const sc=ocrScore(d);if(sc>bs){bs=sc;best=r}if(r===0&&d.confidence>78)break}
+ msg("Reading the recipe…");const c=prepImg(im,best,2600),d=(await w.recognize(c,{},{text:true,blocks:true})).data;window._ocrData=d;try{return layoutText(d,c.width)||d.text}catch(e){return d.text}}
+function layoutText(d,W){
+ const lines=[];for(const b of d.blocks||[])for(const p of b.paragraphs||[])for(const l of p.lines||[])lines.push(l);if(!lines.length)return "";
+ const hs=lines.map(l=>l.bbox.y1-l.bbox.y0).sort((a,b)=>a-b),lh=hs[hs.length>>1]||20;
+ const frags=[];
+ for(const l of lines){const ws=(l.words||[]).filter(w=>w.text.trim()&&w.confidence>20).sort((a,b)=>a.bbox.x0-b.bbox.x0);let cur=null;
+  for(const w of ws){if(cur&&w.bbox.x0-cur.x1>lh*1.05){frags.push(cur);cur=null}
+   if(!cur)cur={x0:w.bbox.x0,x1:w.bbox.x1,y:(w.bbox.y0+w.bbox.y1)/2,ws:[w]};else{cur.x1=w.bbox.x1;cur.ws.push(w)}}
+  if(cur)frags.push(cur)}
+ for(const f of frags){f.t=f.ws.map(w=>w.text).join(" ");f.c=f.ws.reduce((a,w)=>a+w.confidence,0)/f.ws.length}
+ const good=frags.filter(f=>f.c>35&&/[A-Za-z]{2,}/.test(f.t));
+ const xs=good.map(f=>f.x0).sort((a,b)=>a-b),tol=W*0.06,cl=[];
+ for(const x of xs){const c=cl[cl.length-1];if(c&&x-c.last<tol){c.n++;c.last=x;c.sum+=x}else cl.push({n:1,last:x,sum:x,first:x})}
+ const starts=cl.filter(c=>c.n>=3).map(c=>c.first-tol/2);if(starts.length<2)return "";
+ const colW=starts.length>1?Math.min(...starts.slice(1).map((s,i)=>s-starts[i])):W;
+ const colOf=f=>{let k=0;for(let i=0;i<starts.length;i++)if(f.x0>=starts[i])k=i;return k};
+ const span=good.filter(f=>f.x1-f.x0>colW*1.25).sort((a,b)=>a.y-b.y),rest=good.filter(f=>!span.includes(f));
+ const out=span.map(f=>f.t);
+ for(let i=0;i<starts.length;i++)out.push(...rest.filter(f=>colOf(f)===i).sort((a,b)=>a.y-b.y).map(f=>f.t));
+ return out.join("\n")}
 $("upPhoto").onchange=async e=>{const files=[...e.target.files].slice(0,4);e.target.value="";if(!files.length)return;const msg=$("upMsg");msg.classList.remove("err");
  msg.textContent="Getting the photo reader ready… the first time takes a few seconds.";
  let w;try{w=await loadOcr()}catch(err){msg.classList.add("err");msg.textContent="The photo reader only works in the Dinner app on your phone or computer. You can paste the text instead.";return}
- let text="";try{for(const [k,f] of files.entries()){if(files.length>1)msg.textContent=`Reading photo ${k+1} of ${files.length}…`;const c=await prepImg(f);const {data}=await w.recognize(c);text+=data.text+"\n"}}
+ let text="";try{for(const [k,f] of files.entries()){const pre=files.length>1?`Photo ${k+1} of ${files.length}: `:"";text+=await ocrPhoto(w,f,t=>msg.textContent=pre+t)+"\n"}}
  catch(err){msg.classList.add("err");msg.textContent="Couldn't read that photo. Try again with the page flat and in good light.";return}
- text=text.replace(/(\d\s*)[|I1]b(s?)\b/g,"$1lb$2").replace(/^[|]\s*/gm,"").replace(/[‘’]/g,"'");const r=parseRecipe(text);fillForm(r,files.length>1?files.length+" photos":"the photo");
+ text=text.replace(/(\d\s*)[|I1]b(s?)\b/g,"$1lb$2").replace(/^[|]\s*/gm,"").replace(/[‘’]/g,"'");window._ocrText=text;const r=parseRecipe(text);fillForm(r,files.length>1?files.length+" photos":"the photo");
  if(!r.l.length&&!r.s.length&&text.trim()){$("upPasteBox").hidden=false;$("upText").value=text.trim();msg.textContent+=" I put what I could read in the paste box so you can fix it up."}};
 
 /* patch notes */
 const NEWS=[
+ {v:10,d:"Dec 20, 2026",t:"Better photo reading",items:["Photos taken sideways are turned the right way automatically","Shadows on the page are cleaned up before reading","Cookbook pages with two or three columns are read column by column","Smarter at spotting the recipe name, ingredients that wrap onto two lines, and nutrition info to skip"]},
  {v:9,d:"Dec 20, 2026",t:"Week + calendar, and At home",items:["The week plan and the dinner calendar are now on one Week tab, with the week on top","The Fridge tab is now At home: keep a list of everything in your fridge, freezer and cupboards, and the app shows what you can make right now and what's only 1 or 2 things away","Things you check off on the grocery list go on your At home list by themselves","Add what's missing for a meal to the grocery list in one tap"]},
  {v:8,d:"Dec 20, 2026",t:"Upload recipes and tabs",items:["Upload your own recipes: take a photo of a recipe card or cookbook page, pick a recipe file, or paste the text, and the app fills it in","Your own recipes now keep their amounts, scale with the servings buttons, and can link back to where they came from","The whole app is now tabs, so each part has its own screen instead of one long page","This What's new page with notes for every update"]},
  {v:7,d:"Dec 20, 2026",t:"Calendar and 15 new features",items:["Dinner calendar: see what you made and ate, and add any day by hand","Grocery list the whole family shares, sorted by store section, with pantry staples","Star ratings, a servings changer, and tap-to-start timers in the steps","Cook mode with big steps that keeps the screen on","Family vote for tonight's dinner","Diet filters and foods to avoid, plus a quick weeknight plan","Meal photos, edit your own meals, undo, move days in the week, copy a recipe, and monthly stats"]},
