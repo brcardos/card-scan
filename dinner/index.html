@@ -713,14 +713,18 @@ const WORDS=["taco","maple","basil","pepper","noodle","mango","olive","garlic","
 const newCode=()=>{const r=n=>WORDS[Math.floor(Math.random()*WORDS.length)];let a=r(),b=r();while(b===a)b=r();return a+"-"+b+"-"+String(1000+Math.floor(Math.random()*9000))};
 function drawSync(){const el=$("syncBox");if(!canSync()){el.hidden=true;return}el.hidden=false;
  $("sub").textContent=SY.on?"Synced with your family. Changes show up on every phone.":"Choose what sounds good, then let the app pick.";
- if(SY.on){el.innerHTML=`<h3><span class="dot${SY.ok?"":" off"}"></span>${SY.ok?"Synced with your family":"Waiting for internet…"}</h3><p class="small" style="margin:6px 0 4px">This week's plan, tonight's dinner, notes, favorites and your own meals stay the same on every phone with this code.</p><div class="code">${esc(S.fam)}</div><div class="row" style="margin-top:8px"><button class="btn sm" id="sCopy">Copy code</button><button class="btn sm" id="sLeave">Stop syncing</button></div>`;
+ if(SY.on){el.innerHTML=`<h3><span class="dot${SY.ok?"":" off"}"></span>${SY.ok?"Synced with your family":"Waiting for internet…"}</h3><p class="small" style="margin:6px 0 4px">This week's plan, tonight's dinner, notes, favorites and your own meals stay the same on every phone with this code.</p><div class="code">${esc(S.fam)}</div><div class="row" style="margin-top:8px"><button class="btn sm" id="sCopy">Copy code</button><button class="btn sm" id="sNow">Sync now</button><button class="btn sm" id="sLeave">Stop syncing</button></div><p class="small" style="margin:8px 0 0">App version 5</p>`;
   $("sCopy").onclick=async()=>{try{await navigator.clipboard.writeText(S.fam);toast("Code copied")}catch(e){toast("The code is "+S.fam)}};
+  $("sNow").onclick=()=>{refresh();toast("Checking for changes…")};
   $("sLeave").onclick=leave}
- else{el.innerHTML=`<h3>Keep the family in sync</h3><p class="small" style="margin:6px 0 10px">Make a family code, then type the same code on everyone's phone. The week plan and tonight's dinner will match everywhere.</p><div class="row"><input id="sCode" placeholder="Family code, like taco-maple-4821" style="flex:1 1 220px" autocapitalize="none" autocomplete="off" spellcheck="false"><button class="btn main" id="sJoin" style="flex:0 1 auto">Join</button></div><div class="row" style="margin-top:10px"><button class="btn sm" id="sNew">Make a new family code</button></div>`;
+ else{el.innerHTML=`<h3>Keep the family in sync</h3><p class="small" style="margin:6px 0 10px">Make a family code, then type the same code on everyone's phone. The week plan and tonight's dinner will match everywhere.</p><div class="row"><input id="sCode" placeholder="Family code, like taco-maple-4821" style="flex:1 1 220px" autocapitalize="none" autocomplete="off" spellcheck="false"><button class="btn main" id="sJoin" style="flex:0 1 auto">Join</button></div><div class="row" style="margin-top:10px"><button class="btn sm" id="sNew">Make a new family code</button></div><p class="small" style="margin:8px 0 0">App version 5</p>`;
   $("sJoin").onclick=()=>join($("sCode").value);
   $("sNew").onclick=()=>{$("sCode").value=newCode();toast("Here's your code. Tap Join, then type the same code on the other phones.")}}}
 if(canSync()&&S.fam){SY.on=true;SY.last=null;(async()=>{try{const r=await req("GET");if(r)apply(r);else{SY.last="{}";syncPush()}setOk(true)}catch(e){setOk(false)}listen()})()}
-addEventListener("online",()=>{if(SY.on){SY.last=SY.last;syncPush();listen()}});
+async function refresh(){if(!SY.on)return;try{const r=await req("GET");if(r&&!SY.applying)apply(r);setOk(true)}catch(e){setOk(false)}listen()}
+addEventListener("online",()=>{if(SY.on){syncPush();refresh()}});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")refresh()});
+addEventListener("pageshow",e=>{if(e.persisted)refresh()});
 drawSync();drawTonight();
 checkGift();addEventListener("hashchange",checkGift);
 $("pasteBtn").onclick=()=>{const v=$("pasteIn").value,i=v.indexOf("#share=");if(i<0||checkGift(v.slice(i).trim().split(/\s/)[0])===false)return toast("That doesn't look like a shared Dinner link");$("pasteIn").value="";scrollTo({top:0,behavior:"smooth"})};
