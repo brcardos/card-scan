@@ -293,7 +293,7 @@ body:not(.t-home) main>.panel{padding-top:22px}
   <p class="lead">Tap a meal to see the recipe. A heart means it comes up more often, and an X means it never gets picked.</p>
   <div class="row">
    <input id="search" type="search" aria-label="Search meals" placeholder="Search, like tacos, Thai or shrimp" style="flex:1 1 260px">
-   <select id="show" aria-label="Which meals" style="flex:0 1 190px;width:auto"><option value="all">All meals</option><option value="fav">Favorites</option><option value="mine">My own meals</option><option value="notes">With notes</option><option value="off">Skipped meals</option></select>
+   <select id="show" aria-label="Which meals" style="flex:0 1 190px;width:auto"><option value="all">All meals</option><option value="fav">Favorites</option><option value="mine">My own meals</option><option value="comm">Shared by others</option><option value="notes">With notes</option><option value="off">Skipped meals</option></select>
   </div>
   <div class="list" id="mealList"></div>
   <button class="btn more" id="moreBtn" hidden>Show more</button>
@@ -343,6 +343,7 @@ body:not(.t-home) main>.panel{padding-top:22px}
    <textarea id="aSteps" rows="4" style="margin-top:10px" placeholder="How to make it, one step per line (optional)"></textarea>
    <div style="margin-top:12px"><div class="row" style="justify-content:space-between;align-items:center"><b>Nutrition per serving <span class="hint">(optional)</span></b><button class="btn sm" id="aCalc" type="button">Work it out for me</button></div>
    <div class="nutin"><label>Calories<input id="aN0" type="number" inputmode="numeric" min="0"></label><label>Protein g<input id="aN1" type="number" inputmode="numeric" min="0"></label><label>Carbs g<input id="aN2" type="number" inputmode="numeric" min="0"></label><label>Fat g<input id="aN3" type="number" inputmode="numeric" min="0"></label></div><p class="small" id="aNMsg" style="margin:6px 0 0">Leave these blank and the app estimates them from the ingredients.</p></div>
+   <label style="display:flex;gap:10px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="aPub" checked style="width:22px;height:22px;flex:none"> Share this recipe with everyone who uses the app</label>
    <input id="aSrc" type="url" style="margin-top:10px" placeholder="Where the recipe came from, a web link (optional)">
    <div class="row" style="margin-top:10px"><button class="btn ok" id="aBtn">Save meal</button></div>
   </details>
@@ -586,7 +587,7 @@ const region=m=>REGION[m.c]||m.c||"";
 const PROS=["Chicken","Beef","Pork","Seafood","Meatless"];
 const TIMES=[["any","Any amount"],["20","20 min or less"],["30","30 min or less"],["60","An hour or less"],["slow","Slow cooker"]];
 const KINDS=[["any","Anything"],["trending","Trending now"],["quick","Quick"],["comfort","Comfort food"],["light","Lighter"],["lowcal","Under 550 calories"],["protein","High protein (35g+)"],["pasta","Pasta"],["one pan","One pan"],["grill","Grill"]];
-const KLABEL=Object.fromEntries(KINDS.concat([["slow cooker","Slow cooker"],["family","Family recipe"]]));
+const KLABEL=Object.fromEntries(KINDS.concat([["slow cooker","Slow cooker"],["family","Family recipe"],["community","Shared recipe"]]));
 const KEY="dinnerDecider1";
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -601,7 +602,8 @@ S.x=Object.assign({log:{},groc:[],rate:{},vote:null,home:[],pantry:PANTRY0.slice
 S.f=Object.assign({time:"any",pro:"any",kind:"any",cui:"any"},S.f);
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}if(typeof syncPush==="function")syncPush()}
 
-const all=()=>MEALS.concat(S.mine);
+var COMM=(()=>{try{const a=JSON.parse(localStorage.getItem("dinnerComm")||"[]");return Array.isArray(a)?a:[]}catch(e){return[]}})();
+const all=()=>{const base=MEALS.concat(S.mine);if(!COMM.length)return base;const nm=new Set(base.map(m=>m.n.toLowerCase()));return base.concat(COMM.filter(m=>!nm.has(m.n.toLowerCase())))};
 const byName=n=>all().find(m=>m.n===n);
 const tLabel=t=>t>=240?"Slow cooker":t>=90?Math.round(t/60*2)/2+" hours":t>=60?"About an hour":t+" min";
 let toastT;
@@ -655,7 +657,7 @@ function drawPick(){
  if(!cur){el.innerHTML=`<h2>Nothing matches</h2><p class="empty">No meals fit all of those choices. Set one of the filters back to Any.</p><div class="acts"><button class="btn main" id="rst">Clear filters</button></div>`;
   $("rst").onclick=()=>{S.f={time:"any",pro:"any",kind:"any",cui:"any"};save();drawFilters();spin()};return}
  const m=cur,fav=S.fav.includes(m.n),made=S.made[m.n];
- const tags=[[tLabel(m.t),1],[m.c],[m.p],[m.k==="slow cooker"&&m.t>=240?"":KLABEL[m.k]||m.k,m.k==="trending"],[fav?"Favorite":""],[made?"Made "+(daysAgo(made)===0?"today":daysAgo(made)===1?"yesterday":daysAgo(made)+" days ago"):""]].filter(([x])=>x);
+ const tags=[[tLabel(m.t),1],[m.c],[m.p],[m.k==="slow cooker"&&m.t>=240||m.k==="community"?"":KLABEL[m.k]||m.k,m.k==="trending"],[m.k==="community"&&m.by?"Shared by "+m.by:""],[fav?"Favorite":""],[made?"Made "+(daysAgo(made)===0?"today":daysAgo(made)===1?"yesterday":daysAgo(made)+" days ago"):""]].filter(([x])=>x);
  const serves=S.serves||4,f=serves/(m.y||4),ar=avgRate(m.n),myR=(S.x.rate[m.n]||{})[S.who||"me"]||0,photo=S.x.photos[m.n];
  const steps=(m.s||[]).map(x=>scaleText(x,f));
  el.innerHTML=`<div class="ph">${plateSvg}<div><div class="eyebrow">Tonight, how about</div><h2>${esc(m.n)}</h2></div></div>
@@ -689,7 +691,7 @@ function toggle(k,n){const a=S[k],i=a.indexOf(n);i<0?a.push(n):a.splice(i,1);sav
 
 /* tabs */
 var READY=false;const TABS=["home","week","groc","fridge","meals","add"];
-function tab(t,keep){const ch=S.tab!==t;S.tab=t;save();for(const x of TABS){$("p-"+x).hidden=x!==t;$("t-"+x).setAttribute("aria-selected",x===t)}document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;if(ch&&!keep)scrollTo(0,0);if(READY&&t==="week")drawCal();if(READY&&t==="fridge")fridge();if(READY&&t==="groc")drawGroc()}
+function tab(t,keep){const ch=S.tab!==t;S.tab=t;save();for(const x of TABS){$("p-"+x).hidden=x!==t;$("t-"+x).setAttribute("aria-selected",x===t)}document.body.className=document.body.className.replace(/\bt-\w+/g,"").trim()+" t-"+t;if(ch&&!keep)scrollTo(0,0);if(READY&&t==="week")drawCal();if(READY&&t==="fridge")fridge();if(READY&&(t==="meals"||t==="home"))loadComm();if(READY&&t==="groc")drawGroc()}
 document.querySelector(".tabs").onclick=e=>{const b=e.target.closest("[data-tab]");if(b)tab(b.dataset.tab)};
 tab("home");
 
@@ -757,12 +759,13 @@ function drawList(){
  let list=all();
  if(sh==="fav")list=list.filter(m=>S.fav.includes(m.n));
  if(sh==="mine")list=S.mine.slice();
+ if(sh==="comm")list=list.filter(m=>m.k==="community");
  if(sh==="notes")list=list.filter(m=>S.notes[m.n]);
  if(sh==="off")list=list.filter(m=>S.off.includes(m.n));
  if(q)list=list.filter(m=>(m.n+" "+m.i.join(" ")+" "+m.p+" "+(m.c||"")+" "+region(m)+" "+(KLABEL[m.k]||m.k)+" "+(S.notes[m.n]||"")).toLowerCase().includes(q));
  const vis=list.slice(0,limit);
  $("mealList").innerHTML=vis.length?vis.map(m=>{const f=S.fav.includes(m.n),o=S.off.includes(m.n),mine=S.mine.includes(m);
-  return `<div class="li${o?" off":""}"><span><button class="ln" data-pk="${esc(m.n)}">${esc(m.n)}</button><small>${esc(tLabel(m.t))} · ${m.c?esc(m.c)+" · ":""}${esc(m.p)}${mine?" · yours":""}${S.notes[m.n]?" · has notes":""}${nutOf(m)?" · "+nutOf(m)[0]+" cal":""}</small></span>
+  return `<div class="li${o?" off":""}"><span><button class="ln" data-pk="${esc(m.n)}">${esc(m.n)}</button><small>${esc(tLabel(m.t))} · ${m.c?esc(m.c)+" · ":""}${esc(m.p)}${mine?" · yours":""}${S.notes[m.n]?" · has notes":""}${nutOf(m)?" · "+nutOf(m)[0]+" cal":""}${m.k==="community"&&m.by?" · from "+esc(m.by):""}</small></span>
   <button class="ib" data-fav="${esc(m.n)}" aria-label="Favorite" aria-pressed="${f}">${f?"♥":"♡"}</button>
   <button class="ib" data-off="${esc(m.n)}" aria-label="${o?"Bring back":"Never pick this"}" title="${o?"Bring back":"Never pick this"}">${o?"↺":"✕"}</button>
   ${mine?`<button class="ib" data-ed="${esc(m.n)}" aria-label="Edit your meal" title="Edit">✎</button><button class="ib" data-del="${esc(m.n)}" aria-label="Delete your meal" title="Delete">🗑</button>`:""}</div>`}).join(""):`<p class="empty">Nothing here yet.</p>`;
@@ -774,7 +777,7 @@ $("mealList").onclick=e=>{const b=e.target.closest("button");if(!b)return;
  if(b.dataset.pk)return show(byName(b.dataset.pk));
  if(b.dataset.fav)toggle("fav",b.dataset.fav);
  if(b.dataset.off){const was=S.off.includes(b.dataset.off);if(!was)undoable("Got it, that one won't be picked");toggle("off",b.dataset.off);if(was)toast("It's back in the mix")}
- if(b.dataset.del){const n=b.dataset.del;undoable("Deleted "+n);S.mine=S.mine.filter(m=>m.n!==n);save();drawList()}
+ if(b.dataset.del){const n=b.dataset.del;undoable("Deleted "+n);commUnpub(S.mine.find(x=>x.n===n));S.mine=S.mine.filter(m=>m.n!==n);save();drawList()}
  if(b.dataset.ed){editMeal(b.dataset.ed);return}
  if(cur)drawPick();
 };
@@ -783,17 +786,17 @@ $("aPro").innerHTML=PROS.map(p=>`<option>${p}</option>`).join("")+`<option>Other
 let editing=null;
 function editMeal(n){const m=S.mine.find(x=>x.n===n);if(!m)return;editing=n;tab("add");const box=$("addBox");box.open=true;box.classList.add("editing");box.querySelector("summary").textContent="Edit "+n;
  $("aName").value=m.n;$("aTime").value=[20,30,45,60,120].reduce((a,b)=>Math.abs(b-m.t)<Math.abs(a-m.t)?b:a);$("aPro").value=m.p;$("aCui").value=m.c||"American";
- $("aIng").value=(m.l||m.i||[]).join("\n");$("aSteps").value=(m.s||[]).join("\n");$("aSrc").value=m.u||"";$("aServ").value=m.y||4;for(let k=0;k<4;k++)$("aN"+k).value=Array.isArray(m.nu)&&m.nu[0]?m.nu[k]:"";$("aBtn").textContent="Save changes";box.scrollIntoView({behavior:"smooth",block:"start"})}
+ $("aIng").value=(m.l||m.i||[]).join("\n");$("aSteps").value=(m.s||[]).join("\n");$("aSrc").value=m.u||"";$("aServ").value=m.y||4;$("aPub").checked=m.pub!==false;for(let k=0;k<4;k++)$("aN"+k).value=Array.isArray(m.nu)&&m.nu[0]?m.nu[k]:"";$("aBtn").textContent="Save changes";box.scrollIntoView({behavior:"smooth",block:"start"})}
 $("aBtn").onclick=()=>{const n=$("aName").value.trim();if(!n){$("aName").focus();return}
  if(byName(n)&&n!==editing){toast("There's already a meal with that name");return}
  const steps=$("aSteps").value.split("\n").map(x=>x.trim()).filter(Boolean);
  const raw=$("aIng").value,lines=(raw.includes("\n")?raw.split("\n"):raw.split(",")).map(s=>s.replace(/^[-*•▢□☐]+\s*/,"").trim()).filter(Boolean),names=lines.map(ingName).filter(Boolean);
  const src=$("aSrc").value.trim();
  const m={n,t:+$("aTime").value,p:$("aPro").value,c:$("aCui").value,k:"family",i:names,h:"",s:steps.length?steps:undefined};
- if(+$("aServ").value!==4)m.y=+$("aServ").value;{const nv=[0,1,2,3].map(k=>$("aN"+k).value===""?null:Math.round(+$("aN"+k).value));if(nv[0])m.nu=nv.map(v=>v||0).concat([null,null]);}if(lines.some((x,j)=>x.toLowerCase()!==names[j]))m.l=lines;if(/^https:\/\//.test(src))m.u=src;
+ if(+$("aServ").value!==4)m.y=+$("aServ").value;{const nv=[0,1,2,3].map(k=>$("aN"+k).value===""?null:Math.round(+$("aN"+k).value));if(nv[0])m.nu=nv.map(v=>v||0).concat([null,null]);}if(lines.some((x,j)=>x.toLowerCase()!==names[j]))m.l=lines;if(/^https:\/\//.test(src))m.u=src;{const old=editing?S.mine.find(x=>x.n===editing):null;m.by=(old&&old.by)||(AU&&AU.name)||S.who||"";if(!$("aPub").checked)m.pub=false;if(old&&(old.n!==n||m.pub===false))commUnpub(old)}
  if(editing){const i=S.mine.findIndex(x=>x.n===editing);if(i>=0)S.mine[i]=m;if(editing!==n){for(const k of ["notes"])if(S[k][editing]){S[k][n]=S[k][editing];delete S[k][editing]}}if(cur&&cur.n===editing)cur=m}else S.mine.push(m);
  const was=editing;editing=null;$("aBtn").textContent="Save meal";$("addBox").querySelector("summary").textContent="Add your own meal";$("addBox").classList.remove("editing");
- save();for(let k=0;k<4;k++)$("aN"+k).value="";$("aServ").value=4;$("aName").value="";$("aIng").value="";$("aSteps").value="";$("aSrc").value="";$("upMsg").textContent="";drawList();if(cur)drawPick();toast(was?"Changes saved":"Saved "+n+". It can be picked now.")};
+ commPub(S.mine.find(x=>x.n===n));$("aPub").checked=true;save();for(let k=0;k<4;k++)$("aN"+k).value="";$("aServ").value=4;$("aName").value="";$("aIng").value="";$("aSteps").value="";$("aSrc").value="";$("upMsg").textContent="";drawList();if(cur)drawPick();toast(was?"Changes saved":"Saved "+n+". It can be picked now.")};
 
 const NUT={
 "Chicken piccata":[560,42,52,19,3,720],"Baked ziti with sausage":[780,38,78,34,5,1350],"Cacio e pepe":[560,22,84,15,3,520],"Spaghetti bolognese":[680,36,80,23,6,820],"Pasta e fagioli":[470,20,74,10,11,960],
@@ -1022,6 +1025,7 @@ $("upPhoto").onchange=async e=>{const files=[...e.target.files].slice(0,4);e.tar
 
 /* patch notes */
 const NEWS=[
+ {v:12,d:"Dec 20, 2026",t:"Recipes for everyone",items:["Recipes anyone adds now show up in everyone's app, not just your family's","Shared recipes say who shared them, and you can see them all with Shared by others in the Meals tab","Want to keep one private? Uncheck Share with everyone when you add it"]},
  {v:11,d:"Dec 20, 2026",t:"Nutrition",items:["Every recipe shows calories, protein, carbs and fat per serving, plus fiber and sodium","Your own recipes get nutrition worked out from their ingredients, or type in your own numbers","Photos and pasted recipes pick up the nutrition info printed in the recipe","New Mood filters: Under 550 calories and High protein (35g+)","Meals list shows calories, and the calendar shows your average calories and protein per dinner"]},
  {v:10,d:"Dec 20, 2026",t:"Better photo reading",items:["Photos taken sideways are turned the right way automatically","Shadows on the page are cleaned up before reading","Cookbook pages with two or three columns are read column by column","Smarter at spotting the recipe name, ingredients that wrap onto two lines, and nutrition info to skip"]},
  {v:9,d:"Dec 20, 2026",t:"Week + calendar, and At home",items:["The week plan and the dinner calendar are now on one Week tab, with the week on top","The Fridge tab is now At home: keep a list of everything in your fridge, freezer and cupboards, and the app shows what you can make right now and what's only 1 or 2 things away","Things you check off on the grocery list go on your At home list by themselves","Add what's missing for a meal to the grocery list in one tap"]},
@@ -1067,7 +1071,7 @@ const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g
 const dec=t=>JSON.parse(decodeURIComponent(escape(atob(t.replace(/-/g,"+").replace(/_/g,"/")))));
 $("who").value=S.who;$("who").oninput=e=>{S.who=e.target.value.trim();save()};
 function shareInfo(){const n=Object.keys(S.notes).length;$("shareInfo").textContent=`You have ${n} note${n===1?"":"s"}, ${S.fav.length} favorite${S.fav.length===1?"":"s"} and ${S.mine.length} meal${S.mine.length===1?"":"s"} of your own.`}
-const packMine=names=>S.mine.filter(m=>!names||names.includes(m.n)).map(m=>({n:m.n,t:m.t,p:m.p,c:m.c,i:m.i,h:m.h,s:m.s,l:m.l,u:m.u,y:m.y,nu:m.nu}));
+const packMine=names=>S.mine.filter(m=>!names||names.includes(m.n)).map(m=>({n:m.n,t:m.t,p:m.p,c:m.c,i:m.i,h:m.h,s:m.s,l:m.l,u:m.u,y:m.y,nu:m.nu,by:m.by}));
 async function send(data,text,title){
  if(!S.who){tab("meals");$("who").focus();$("who").scrollIntoView({block:"center"});return toast("Type your name first so they know who it's from")}
  const base=location.protocol==="https:"&&/github\.io$/.test(location.hostname)?location.origin+location.pathname:"https://brcardos.github.io/card-scan/dinner/";
@@ -1240,22 +1244,33 @@ const sha=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new T
 const cleanName=n=>String(n||"").trim().replace(/\s+/g," ").slice(0,30);
 async function db(path,method="GET",body){const r=await fetch(FB+"/"+path+".json",{method,headers:{"Content-Type":"application/json"},body:body===undefined?undefined:JSON.stringify(body)});if(!r.ok)throw new Error("HTTP "+r.status);return r.json()}
 const famPath=()=>"families/"+encodeURIComponent(S.fam);
+/* community recipes: one shared box every account reads */
+const COMM_PATH="families/community_recipes";
+const commKey=async m=>"r"+(await sha("comm|"+m.n.toLowerCase()+"|"+String(m.by||"").toLowerCase())).slice(0,20);
+const commPack=m=>({n:m.n,t:m.t,p:m.p,c:m.c||"",i:m.i||[],l:m.l||null,s:m.s||null,u:m.u||null,y:m.y||null,nu:m.nu||null,by:m.by||(AU&&AU.name)||"",at:Date.now()});
+async function commPub(m){if(!m||!canSync()||!AU)return;if(m.pub===false)return commUnpub(m);try{const k=await commKey(Object.assign({},m,{by:m.by||AU.name}));await db(COMM_PATH,"PATCH",{[k]:commPack(m)});loadComm()}catch(e){}}
+async function commUnpub(m){if(!m||!canSync()||!AU)return;const by=m.by||AU.name;if(by.toLowerCase()!==AU.name.toLowerCase())return;try{await db(COMM_PATH,"PATCH",{[await commKey(Object.assign({},m,{by}))]:null});loadComm()}catch(e){}}
+let commAt=0;
+async function loadComm(force){if(!canSync()||!AU)return;if(!force&&Date.now()-commAt<20000)return;commAt=Date.now();
+ try{const r=await db(COMM_PATH);const arr=Object.values(r&&typeof r==="object"?r:{}).filter(x=>x&&x.n&&typeof x.n==="string").slice(0,800).map(x=>{const a=v=>Array.isArray(v)?v.map(String):[];return{n:String(x.n).slice(0,80),t:+x.t||30,p:String(x.p||"Other"),c:String(x.c||""),k:"community",i:a(x.i),l:a(x.l).length?a(x.l):undefined,s:a(x.s).length?a(x.s):undefined,h:"",u:/^https:\/\//.test(x.u||"")?String(x.u):undefined,y:+x.y>0?+x.y:undefined,nu:Array.isArray(x.nu)&&+x.nu[0]?x.nu.map(v=>v==null?null:+v||0):undefined,by:String(x.by||"").slice(0,30)}});
+  const before=JSON.stringify(COMM);COMM=arr;if(JSON.stringify(COMM)!==before){try{localStorage.setItem("dinnerComm",JSON.stringify(COMM))}catch(e){}drawList();if(READY&&$("p-fridge")&&!$("p-fridge").hidden)fridge()}}catch(e){}}
+async function commBackfill(){if(!canSync()||!AU||S.commDone===AU.name)return;S.commDone=AU.name;save();for(const m of S.mine)if(m.pub!==false&&(!m.by||m.by.toLowerCase()===AU.name.toLowerCase()))await commPub(m)}
 const req=(method,body)=>db(famPath(),method,body);
 const XK=["log","groc","rate","vote","pantry","avoid","photos","home"];
-const shared=()=>Object.assign(Object.fromEntries(XK.filter(k=>k!=="photos").map(k=>["x_"+k,JSON.stringify(S.x[k])])),{x_photos:JSON.stringify(S.x.photos)},{week:S.week?{start:S.week.start,meals:S.week.meals.map(x=>x||"")}:null,tonight:S.tonight||null,notes:Object.entries(S.notes).sort(),fav:S.fav.slice().sort(),mine:S.mine.map(m=>({n:m.n,t:m.t,p:m.p,c:m.c||"",k:m.k||"family",i:m.i||[],h:m.h||"",s:m.s||[],l:m.l||[],u:m.u||"",y:m.y||4,nu:m.nu||[]}))});
+const shared=()=>Object.assign(Object.fromEntries(XK.filter(k=>k!=="photos").map(k=>["x_"+k,JSON.stringify(S.x[k])])),{x_photos:JSON.stringify(S.x.photos)},{week:S.week?{start:S.week.start,meals:S.week.meals.map(x=>x||"")}:null,tonight:S.tonight||null,notes:Object.entries(S.notes).sort(),fav:S.fav.slice().sort(),mine:S.mine.map(m=>({n:m.n,t:m.t,p:m.p,c:m.c||"",k:m.k||"family",i:m.i||[],h:m.h||"",s:m.s||[],l:m.l||[],u:m.u||"",y:m.y||4,nu:m.nu||[],by:m.by||"",pub:m.pub!==false}))});
 function norm(r){r=r||{};const w=r.week&&r.week.start?{start:String(r.week.start),meals:Array.from({length:7},(_,i)=>(r.week.meals||[])[i]||null)}:null;
  const arr=x=>Array.isArray(x)?x.filter(v=>v!=null):x&&typeof x==="object"?Object.values(x):[];
  const X={};for(const k of XK){try{const v=r["x_"+k];if(typeof v==="string")X[k]=JSON.parse(v)}catch(e){}}
  return{X,week:w,tonight:r.tonight&&r.tonight.n?{n:String(r.tonight.n),by:String(r.tonight.by||""),d:String(r.tonight.d||"")}:null,
   notes:arr(r.notes).filter(x=>Array.isArray(x)&&x.length===2).map(([a,b])=>[String(a),String(b)]),fav:arr(r.fav).map(String),
-  mine:arr(r.mine).filter(m=>m&&m.n).map(m=>({n:String(m.n),t:+m.t||30,p:String(m.p||"Other"),c:String(m.c||""),k:String(m.k||"family"),i:arr(m.i).map(String),h:String(m.h||""),s:arr(m.s).map(String),l:arr(m.l).map(String),u:String(m.u||""),y:+m.y||4,nu:arr(m.nu).map(v=>v==null||v===""?null:+v)}))}}
+  mine:arr(r.mine).filter(m=>m&&m.n).map(m=>({n:String(m.n),t:+m.t||30,p:String(m.p||"Other"),c:String(m.c||""),k:String(m.k||"family"),i:arr(m.i).map(String),h:String(m.h||""),s:arr(m.s).map(String),l:arr(m.l).map(String),u:String(m.u||""),y:+m.y||4,nu:arr(m.nu).map(v=>v==null||v===""?null:+v),by:String(m.by||""),pub:m.pub!==false}))}}
 function merge(rem,loc){rem=norm(rem);loc=norm(loc);const notes=Object.fromEntries(loc.notes.concat(rem.notes)),names=new Set(rem.mine.map(x=>x.n));
  const X=Object.assign({},loc.X,rem.X);X.log=Object.assign({},loc.X.log||{},rem.X.log||{});X.photos=Object.assign({},loc.X.photos||{},rem.X.photos||{});
  return{X,week:rem.week||loc.week,tonight:rem.tonight||loc.tonight,notes:Object.entries(notes).sort(),fav:[...new Set(rem.fav.concat(loc.fav))].sort(),mine:rem.mine.concat(loc.mine.filter(x=>!names.has(x.n)))}}
 const forDb=m=>Object.assign({},m,Object.fromEntries(XK.map(k=>["x_"+k,JSON.stringify(m.X&&m.X[k]!==undefined?m.X[k]:S.x[k])])),{X:null,week:m.week?{start:m.week.start,meals:m.week.meals.map(x=>x||"")}:null,at:Date.now()});
 function apply(r){r=norm(r);SY.applying=true;
  S.week=r.week;S.tonight=r.tonight;S.notes=Object.fromEntries(r.notes);S.fav=r.fav;for(const k of XK)if(r.X[k]!==undefined)S.x[k]=r.X[k];
- S.mine=r.mine.map(m=>{m.s=m.s.length?m.s:undefined;if(!m.l.length)delete m.l;if(!m.u)delete m.u;if(m.y===4)delete m.y;if(!m.nu.length||!m.nu[0])delete m.nu;return m});
+ S.mine=r.mine.map(m=>{m.s=m.s.length?m.s:undefined;if(!m.l.length)delete m.l;if(!m.u)delete m.u;if(m.y===4)delete m.y;if(!m.nu.length||!m.nu[0])delete m.nu;if(!m.by)delete m.by;if(m.pub)delete m.pub;return m});
  save();SY.applying=false;SY.last=JSON.stringify(shared());
  drawWeek();drawList();drawTonight();drawVote();drawCal();drawGroc();drawDiet();fridge();if(cur&&!byName(cur.n))spin();else if(!document.activeElement||document.activeElement.id!=="noteIn")drawPick();}
 function setOk(ok){SY.ok=ok;drawSync()}
@@ -1271,7 +1286,7 @@ async function listen(){try{SY.es&&SY.es.close()}catch(e){}SY.es=null;
  es.addEventListener("put",pull);es.addEventListener("patch",pull);
  es.addEventListener("auth_revoked",()=>{es.close();listen()});es.addEventListener("cancel",()=>{es.close();setOk(false)});
  es.onerror=()=>setOk(false);es.onopen=()=>setOk(true)}
-async function refresh(){if(!SY.on)return;try{const r=await req("GET");if(r&&!SY.applying)apply(r);setOk(true)}catch(e){setOk(false)}listen();loadMembers()}
+async function refresh(){if(!SY.on)return;try{const r=await req("GET");if(r&&!SY.applying)apply(r);setOk(true)}catch(e){setOk(false)}listen();loadMembers();loadComm(true);commBackfill()}
 async function loadMembers(){try{const m=await db(famPath()+"/members");SY.members=m?Object.values(m).map(String):[];drawSync()}catch(e){}}
 const WORDS=["taco","maple","basil","pepper","noodle","mango","olive","garlic","lemon","pesto","salsa","cocoa","biscuit","ginger","honey","curry","pickle","waffle"];
 const newCode=()=>{const r=()=>WORDS[Math.floor(Math.random()*WORDS.length)];let a=r(),b=r();while(b===a)b=r();return a+"-"+b+"-"+String(1000+Math.floor(Math.random()*9000))};
