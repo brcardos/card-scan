@@ -263,6 +263,19 @@ input:focus,select:focus,textarea:focus{border-color:var(--ok);outline:none}
 @media(max-width:700px){h1{font-size:clamp(23px,6.7vw,40px);white-space:nowrap}.logo{width:46px}}
 #aBtn{width:100%;min-height:54px;font-size:18px}input[type=checkbox]{accent-color:var(--ok)}
 .upl .row .btn{flex:1 1 auto;justify-content:center}
+
+/* ---- touch-up v14 ---- */
+.gacts{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 4px}.gacts .btn{background:var(--card);border:1.5px solid var(--line);flex:1 1 auto}
+.gi{padding:2px 4px 2px 12px;min-height:46px;border-radius:12px}
+.gsec h4{text-transform:uppercase;letter-spacing:.04em;font-size:13px;margin-top:18px}
+.ri .row{flex-wrap:nowrap;gap:8px}.ri .row .btn{flex:1 1 auto;white-space:nowrap}
+.week{grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr))}
+.day .nm{overflow-wrap:anywhere}
+.cal button span,.cal button i,.cal button em{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word;hyphens:auto}
+@media(max-width:500px){.cal button{font-size:10.5px;min-height:58px;padding:4px}.cal{gap:3px}}
+.li{min-height:58px}
+.stat{line-height:1.3}.stat b{margin-bottom:4px}
+#syncBox .code{letter-spacing:.02em}
 </style>
 </head>
 <body>
@@ -324,8 +337,9 @@ input:focus,select:focus,textarea:focus{border-color:var(--ok);outline:none}
   <h2>Grocery list</h2>
   <p class="lead">Shared with your family and sorted by store section. Tap an item when it's in the cart.</p>
   <div class="row"><input id="gAdd" placeholder="Add an item, like paper towels" style="flex:1 1 220px"><button class="btn main" id="gAddBtn" style="flex:0 1 auto">Add</button></div>
+  <div class="gacts"><button class="btn sm" id="gWeek">+ This week's dinners</button><button class="btn sm" id="gCopy">Copy list</button><button class="btn sm" id="gClear">Clear checked</button></div>
   <div id="grocList"></div>
-  <div class="row" style="margin-top:14px"><button class="btn sm" id="gWeek">Add this week's dinners</button><button class="btn sm" id="gCopy">Copy list</button><button class="btn sm" id="gClear">Remove checked items</button></div>
+
   <p class="small" style="margin-top:14px">Checked items go to your <button class="lb" id="toHome">At home list</button> so the app knows you have them.</p>
  </section>
 
@@ -791,7 +805,7 @@ function fridge(){
  const ready=res.filter(r=>!r.miss.length).slice(0,8),close=res.filter(r=>r.miss.length&&r.miss.length<=2).slice(0,8);
  const card=r=>`<div class="ri"><div class="nm">${esc(r.m.n)}</div><div class="bar"><i style="width:${Math.round(r.got.length/r.m.i.length*100)}%"></i></div>
   <div class="small">You have ${r.got.length} of ${r.m.i.length}. ${r.miss.length?"Still need: "+esc(r.miss.join(", ")):"You've got everything!"}</div>
-  <div class="row" style="margin-top:8px"><button class="btn sm" data-pk="${esc(r.m.n)}">See the recipe</button>${r.miss.length?`<button class="btn sm" data-gm="${esc(r.m.n)}">Add what's missing to groceries</button>`:""}</div></div>`;
+  <div class="row" style="margin-top:8px"><button class="btn sm" data-pk="${esc(r.m.n)}">See recipe</button>${r.miss.length?`<button class="btn sm" data-gm="${esc(r.m.n)}">+ Add missing to list</button>`:""}</div></div>`;
  out.innerHTML=(ready.length?`<h3 style="margin-top:22px">You can make these right now</h3>${ready.map(card).join("")}`:"")+(close.length?`<h3 style="margin-top:22px">Just 1 or 2 things missing</h3>${close.map(card).join("")}`:"")
   +(!ready.length&&!close.length?`<p class="empty">Nothing is close yet. Add a few more things, like the meat and veggies you have.</p>`:"");
 }
@@ -1078,6 +1092,7 @@ $("upPhoto").onchange=async e=>{const files=[...e.target.files].slice(0,4);e.tar
 
 /* patch notes */
 const NEWS=[
+ {v:14,d:"Dec 22, 2026",t:"Touch-ups",items:["Grocery buttons moved to the top of the list, with tighter rows and clearer store sections","Adding the week to groceries now skips things on your At home list","At home results have shorter buttons that sit side by side","Week plan cards fit better on a computer, and calendar days show meal names neatly","Fixed an extra button showing on the sign-in screen"]},
  {v:13,d:"Dec 20, 2026",t:"Fresh look",items:["New tab bar icons, and the tab you're on is highlighted","Smaller header on every tab except Tonight, so you see more","Cleaner recipe card buttons, and timers now sit inside the steps","Softer cards, shadows and spacing all through the app","What's new is now the little sparkle button in the top corner"]},
  {v:12,d:"Dec 20, 2026",t:"Recipes for everyone",items:["Recipes anyone adds now show up in everyone's app, not just your family's","Shared recipes say who shared them, and you can see them all with Shared by others in the Meals tab","Want to keep one private? Uncheck Share with everyone when you add it"]},
  {v:11,d:"Dec 20, 2026",t:"Nutrition",items:["Every recipe shows calories, protein, carbs and fat per serving, plus fiber and sodium","Your own recipes get nutrition worked out from their ingredients, or type in your own numbers","Photos and pasted recipes pick up the nutrition info printed in the recipe","New Mood filters: Under 550 calories and High protein (35g+)","Meals list shows calories, and the calendar shows your average calories and protein per dinner"]},
@@ -1248,7 +1263,7 @@ var SECS=[["Produce",/lettuce|romaine|greens|spinach|tomato|onion|garlic|pepper(
 const secOf=t=>{t=t.toLowerCase();for(const [n,re] of SECS)if(re.test(t))return n;return "Other"};
 function addGroc(t,quiet){t=String(t).trim();if(!t)return false;const low=t.toLowerCase();if(S.x.groc.some(g=>g.t.toLowerCase()===low&&!g.d))return false;S.x.groc.push({t,d:false,by:S.who||""});if(!quiet){save();drawGroc()}return true}
 function addWeekToGroc(){if(!S.week)return toast("Plan a week first");let n=0;
- for(const name of S.week.meals){const m=byName(name);if(!m)continue;for(const i of m.i){if(S.x.pantry.includes(i.toLowerCase()))continue;if(addGroc(i,true))n++}}
+ for(const name of S.week.meals){const m=byName(name);if(!m)continue;const have=homeHave();for(const i of m.i){const g=i.toLowerCase().replace(/s$/,"");if(have.some(h=>g===h||g.includes(h)||h.includes(g)))continue;if(addGroc(i,true))n++}}
  save();drawGroc();toast(n?"Added "+n+" item"+(n>1?"s":"")+" to the grocery list":"Everything for this week is already on the list")}
 function drawGroc(){if(!$("grocList"))return;const G=S.x.groc;if(!G.length){$("grocList").innerHTML=`<p class="empty">The list is empty. Add items above, or tap "Add this week's dinners".</p>`}else{
  const by={};G.forEach((g,i)=>{const sc=secOf(g.t);(by[sc]=by[sc]||[]).push([g,i])});const order=SECS.map(x=>x[0]).concat(["Other"]);
@@ -1371,7 +1386,7 @@ function drawSync(){const el=$("syncBox");if(!canSync()||!AU){el.hidden=true;ret
  $("sJoin").onclick=()=>joinOther($("sCode").value);
  $("sOut").onclick=()=>signOut()}
 /* sign-in screen */
-$("gBrand").innerHTML=document.querySelector("header .brand").innerHTML;
+$("gBrand").innerHTML=document.querySelector("header .brand").innerHTML.replace(/<button class="newsBtn"[\s\S]*?<\/button>/,"");
 let gMode="new";
 function showGate(){if(!canSync())return;const g=$("gate");g.hidden=false;document.body.classList.add("gated");drawGate()}
 function hideGate(){$("gate").hidden=true;document.body.classList.remove("gated")}
