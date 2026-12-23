@@ -276,6 +276,45 @@ input:focus,select:focus,textarea:focus{border-color:var(--ok);outline:none}
 .li{min-height:58px}
 .stat{line-height:1.3}.stat b{margin-bottom:4px}
 #syncBox .code{letter-spacing:.02em}
+
+/* ---- sign in v15 ---- */
+#gate{background:radial-gradient(120% 70% at 50% 0%,#3d7a4b 0%,var(--hd) 55%,#234a2d 100%);padding:max(24px,env(safe-area-inset-top)) 18px max(32px,env(safe-area-inset-bottom))}
+.gin{max-width:420px}
+.ghero{text-align:center;margin:8px 0 22px}
+#gBrand .logo{width:84px;height:auto;filter:drop-shadow(0 8px 18px #0005);margin:0 auto 10px;display:block}
+.gt{font-size:clamp(30px,8.5vw,40px);color:#fff;white-space:nowrap}
+.gsub{color:#e1eedf;margin:8px auto 16px;max-width:330px;font-size:16px;line-height:1.45}
+.gfeat{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;justify-content:center;gap:6px}
+.gfeat li{background:#ffffff1a;border:1px solid #ffffff26;border-radius:999px;padding:5px 12px 5px 8px;font-size:13px;font-weight:700;color:#fff;display:flex;gap:6px;align-items:center}
+#gForm{border-radius:24px;padding:20px 20px 22px;gap:4px;box-shadow:0 18px 40px #0004}
+.gh{font-size:24px;margin:10px 0 0}
+.gsm{font-size:14px;color:var(--mut);margin:2px 0 4px;line-height:1.45}
+#gForm label{margin-top:10px}
+#gForm input#gName,#gForm input#gCode{min-height:52px;font-size:17px}
+.pinwrap{position:relative;width:262px;height:62px;margin-top:2px}
+.pinbox{position:absolute;inset:0;display:grid;grid-template-columns:repeat(4,56px);gap:12px;pointer-events:none}
+.pinbox i{border:2px solid var(--line);border-radius:14px;background:var(--bg);transition:border-color .15s,box-shadow .15s}
+.pinbox i.f{border-color:var(--ok)}.pinbox i.c{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
+#gForm #gPin{position:absolute;inset:0;width:100%;height:100%;border:0;background:transparent;padding:0 0 0 20px;font:700 28px ui-monospace,Menlo,Consolas,monospace;letter-spacing:51.2px;color:var(--ink);caret-color:transparent;outline:none;box-shadow:none}
+#gForm #gPin:focus{outline:none}
+.pineye{all:unset;cursor:pointer;position:absolute;left:276px;top:50%;transform:translateY(-50%);font-weight:800;font-size:14px;color:var(--link);padding:8px 4px}
+@media(max-width:360px){.pinwrap{transform:scale(.9);transform-origin:left center}}
+.gjoin,.gforgot{margin-top:12px;border-top:1.5px solid var(--line);padding-top:10px}
+.gjoin summary,.gforgot summary{min-height:40px;font-weight:600;color:var(--mut);font-size:15px;color:var(--ink)}
+.gjoin summary b{color:var(--link)}.gforgot summary{color:var(--link);font-weight:800;justify-content:center}
+.gjoin input{margin-top:6px}
+.gerr{display:none;background:color-mix(in srgb,var(--acc) 12%,transparent);border-radius:12px;padding:10px 12px;margin:12px 0 0;color:var(--link);font-size:15px}
+.gerr.on{display:block}
+#gForm .btn.main{min-height:56px;font-size:18px;border-radius:16px;margin-top:16px}
+#gForm .btn.main.busy{opacity:.8}
+.gc{text-align:center;margin-top:12px}.gc .lb{font-size:14px}
+.gfoot{text-align:center;color:#d7e6d5;font-size:13px;margin:16px 0 0}
+.gjoin summary{display:block;line-height:1.45;padding:6px 0}.gforgot summary{display:block;text-align:center;padding:6px 0}
+.ghero{margin:0 0 16px}#gBrand .logo{width:64px;margin-bottom:6px}
+.gfeat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;max-width:380px;margin:0 auto}
+.gfeat li{flex-direction:column;gap:4px;border-radius:16px;padding:10px 6px;font-size:12px;line-height:1.25;text-align:center;justify-content:center}
+.gfeat li span{font-size:22px}
+.seg button[aria-pressed=true]{background:var(--card);box-shadow:0 1px 3px #0002,0 0 0 1.5px var(--line)}
 </style>
 </head>
 <body>
@@ -429,9 +468,10 @@ input:focus,select:focus,textarea:focus{border-color:var(--ok);outline:none}
 <div id="news" hidden role="dialog" aria-modal="true" aria-labelledby="newsH"><div class="sheet"><div class="row" style="justify-content:space-between;align-items:center"><h2 id="newsH">What's new</h2><button class="btn sm" id="newsX">Close</button></div><p class="small" style="margin:4px 0 0">Patch notes for every update to the app.</p><div id="newsList"></div></div></div>
 <div id="gate" hidden>
  <div class="gin">
-  <div class="brand" id="gBrand"></div>
-  <p class="gsub">Just your name and a 4-digit code. Your dinner plans, notes and favorites follow you to every phone and computer, and your family sees the same plan.</p>
+  <div class="ghero"><div id="gBrand"></div><h1 class="gt">What's for dinner?</h1><p class="gsub">Dinner, decided. Plan the week together and never ask "what do you want?" again.</p>
+   <ul class="gfeat"><li><span>🍽️</span>Picks dinner in one tap</li><li><span>👨‍👩‍👦</span>Same plan on everyone's phone</li><li><span>📸</span>Add your own recipes</li></ul></div>
   <form id="gForm" novalidate></form>
+  <p class="gfoot">No email or password needed. Just a name and a 4-digit code.</p>
  </div>
 </div>
 <div class="timers" id="timers" hidden></div>
@@ -1092,6 +1132,7 @@ $("upPhoto").onchange=async e=>{const files=[...e.target.files].slice(0,4);e.tar
 
 /* patch notes */
 const NEWS=[
+ {v:15,d:"Dec 22, 2026",t:"New sign in",items:["Fresh welcome screen with what the app does","Your code goes in 4 big boxes, with a Show button to check it","Clear Create account and Sign in screens, plus a Forgot your code? help","Joining a family is tucked under one tap so it doesn't confuse new people","Friendlier error messages, and easy codes like 1111 aren't allowed for new accounts"]},
  {v:14,d:"Dec 22, 2026",t:"Touch-ups",items:["Grocery buttons moved to the top of the list, with tighter rows and clearer store sections","Adding the week to groceries now skips things on your At home list","At home results have shorter buttons that sit side by side","Week plan cards fit better on a computer, and calendar days show meal names neatly","Fixed an extra button showing on the sign-in screen"]},
  {v:13,d:"Dec 20, 2026",t:"Fresh look",items:["New tab bar icons, and the tab you're on is highlighted","Smaller header on every tab except Tonight, so you see more","Cleaner recipe card buttons, and timers now sit inside the steps","Softer cards, shadows and spacing all through the app","What's new is now the little sparkle button in the top corner"]},
  {v:12,d:"Dec 20, 2026",t:"Recipes for everyone",items:["Recipes anyone adds now show up in everyone's app, not just your family's","Shared recipes say who shared them, and you can see them all with Shared by others in the Meals tab","Want to keep one private? Uncheck Share with everyone when you add it"]},
@@ -1386,25 +1427,36 @@ function drawSync(){const el=$("syncBox");if(!canSync()||!AU){el.hidden=true;ret
  $("sJoin").onclick=()=>joinOther($("sCode").value);
  $("sOut").onclick=()=>signOut()}
 /* sign-in screen */
-$("gBrand").innerHTML=document.querySelector("header .brand").innerHTML.replace(/<button class="newsBtn"[\s\S]*?<\/button>/,"");
+$("gBrand").innerHTML=(document.querySelector("header .brand .logo")||{}).outerHTML||"";
 let gMode="new";
 function showGate(){if(!canSync())return;const g=$("gate");g.hidden=false;document.body.classList.add("gated");drawGate()}
 function hideGate(){$("gate").hidden=true;document.body.classList.remove("gated")}
-function drawGate(msg){const nu=gMode==="new";
- $("gForm").innerHTML=`<div class="seg"><button type="button" data-m="new" aria-pressed="${nu}">New here</button><button type="button" data-m="in" aria-pressed="${!nu}">Sign in</button></div>
- <label for="gName">Your name</label><input id="gName" autocomplete="off" autocapitalize="words" placeholder="Like Mom or Brian" value="${esc(S.who||"")}">
- <label for="gPin">${nu?"Pick a 4-digit code":"Your 4-digit code"}</label><input id="gPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="••••">
- ${nu?`<label for="gCode">Family code <span class="opt">(optional)</span></label><input id="gCode" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="If someone invited you, type their code">`:""}
+function drawGate(msg){const nu=gMode==="new",keepName=$("gName")?$("gName").value:(S.who||"");
+ $("gForm").innerHTML=`<div class="seg" role="tablist"><button type="button" data-m="new" aria-pressed="${nu}">Create account</button><button type="button" data-m="in" aria-pressed="${!nu}">Sign in</button></div>
+ <h2 class="gh">${nu?"Let's get you set up":"Welcome back!"}</h2>
+ <p class="gsm">${nu?"Pick the name your family will see and a 4-digit code you'll remember.":"Use the same name and code you picked when you made your account."}</p>
+ <label for="gName">Your name</label><input id="gName" autocomplete="off" autocapitalize="words" enterkeyhint="next" maxlength="30" placeholder="Like Mom or Brian" value="${esc(keepName)}">
+ <label for="gPin">${nu?"Pick a 4-digit code":"Your 4-digit code"}</label>
+ <div class="pinwrap"><div class="pinbox" aria-hidden="true"><i></i><i></i><i></i><i></i></div><input id="gPin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" enterkeyhint="go" aria-describedby="pinHelp"><button type="button" class="pineye" id="gEye" aria-label="Show code">Show</button></div>
+ <p class="gsm" id="pinHelp" style="margin-top:2px">${nu?"Avoid easy ones like 1234 or 0000.":"&nbsp;"}</p>
+ ${nu?`<details class="gjoin" id="gJoin"><summary>Joining someone's family? <b>Add their family code</b></summary><input id="gCode" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="Like taco-maple-4821"><p class="gsm">Ask them for it. It's on their Week tab, at the bottom. Skip this to start your own.</p></details>`:""}
  <p class="gerr" id="gErr" role="alert">${msg?esc(msg):""}</p>
- <button class="btn main" id="gGo" type="submit">${nu?"Make my account":"Sign in"}</button>
- <p class="small" style="margin:8px 0 0;text-align:center">${nu?"Remember your code. You'll use it with your name to sign in on other phones and computers.":"Forgot your code? Make a new account with a slightly different name."}</p>`;
- $("gForm").querySelector(".seg").onclick=e=>{const b=e.target.closest("[data-m]");if(b){gMode=b.dataset.m;drawGate()}}}
+ <button class="btn main" id="gGo" type="submit">${nu?"Create my account":"Sign in"}</button>
+ ${nu?`<p class="gsm gc">Already have an account? <button type="button" class="lb" data-m="in">Sign in</button></p>`:`<p class="gsm gc">New here? <button type="button" class="lb" data-m="new">Create an account</button></p><details class="gforgot"><summary>Forgot your code?</summary><p class="gsm">There's no way to look it up, since nothing but your name is stored. Ask someone in your family for your family code, then make a new account with a slightly different name, like "${esc(keepName||"Brian")} B", and add that code to join them again.</p></details>`}`;
+ $("gForm").querySelectorAll("[data-m]").forEach(b=>b.onclick=()=>{gMode=b.dataset.m;drawGate()});
+ const pin=$("gPin"),box=$("gForm").querySelectorAll(".pinbox i"),paint=()=>{pin.value=pin.value.replace(/\D/g,"").slice(0,4);box.forEach((x,k)=>{x.classList.toggle("f",k<pin.value.length);x.classList.toggle("c",k===Math.min(pin.value.length,3)&&document.activeElement===pin)})};
+ pin.addEventListener("input",paint);pin.addEventListener("focus",paint);pin.addEventListener("blur",paint);paint();
+ $("gEye").onclick=()=>{const show=pin.type==="password";pin.type=show?"text":"password";$("gEye").textContent=show?"Hide":"Show";$("gEye").setAttribute("aria-label",show?"Hide code":"Show code");pin.focus()};
+ $("gForm").addEventListener("input",()=>{const g=$("gErr");if(g.classList.contains("on")){g.classList.remove("on");g.textContent=""}});
+ $("gName").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();pin.focus()}});
+ if(msg){const g=$("gErr");g.classList.add("on")}}
 $("gForm").onsubmit=async e=>{e.preventDefault();const b=$("gGo"),nu=gMode==="new",name=cleanName($("gName").value),pin=$("gPin").value.trim();
- const fail=m=>{$("gErr").textContent=m;b.disabled=false;b.textContent=nu?"Make my account":"Sign in"};
- if(!name)return fail("Type your name.");if(!/^\d{4}$/.test(pin))return fail("The code is 4 numbers, like 2580.");
+ const fail=m=>{const g=$("gErr");g.textContent=m;g.classList.add("on");b.disabled=false;b.classList.remove("busy");b.textContent=nu?"Create my account":"Sign in"};
+ if(!name){$("gName").focus();return fail("Type your name first.")}if(!/^\d{4}$/.test(pin)){$("gPin").focus();return fail("Your code needs 4 numbers.")}
+ if(nu&&/^(\d)\1{3}$|^1234$|^4321$|^0123$/.test(pin)){$("gPin").focus();return fail("That code is too easy to guess. Try a different one.")}
  const code=nu&&$("gCode")?$("gCode").value.trim().toLowerCase().replace(/\s+/g,"-"):"";
  if(code&&code.length<10)return fail("Family codes look like taco-maple-4821.");
- b.disabled=true;b.textContent=nu?"Making your account…":"Signing in…";$("gErr").textContent="";
+ b.disabled=true;b.classList.add("busy");b.textContent=nu?"Making your account…":"Signing in…";$("gErr").textContent="";$("gErr").classList.remove("on");
  try{const low=name.toLowerCase(),key="acct_"+await sha("dinner|"+low+"|"+pin),nameKey="name_"+await sha("dinner-name|"+low);
   if(nu){if(await db("families/"+nameKey))return fail("Someone already has that name. Sign in, or add a letter like "+name+" B.");
    await db("families/"+nameKey,"PUT",{t:1});await db("families/"+key,"PUT",{name,fam:code||newCode()})}
